@@ -38,6 +38,10 @@ import { cleanupServiceFilesModule } from './cleanupServiceFiles.module.ts';
 import { copyMdeditFixesModule } from './copyMdeditFixes.module.ts';
 import { diplodocBuildModule } from './diplodocBuild.module.ts';
 import { CommandRegistry } from './registry.ts';
+import { sectionAddModule } from '../section/section.add.module.ts';
+import { sectionRenameModule } from '../section/section.rename.module.ts';
+import { sectionMoveModule } from '../section/section.move.module.ts';
+import { sectionDeleteModule } from '../section/section.delete.module.ts';
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -83,5 +87,10 @@ export function createRegistry(): CommandRegistry {
   r.register(diplodocBuildModule);
   r.register(copyMdeditFixesModule);
   r.register(cleanupServiceFilesModule);
+  // ux - section
+  r.register(sectionAddModule);
+  r.register(sectionRenameModule);
+  r.register(sectionMoveModule);
+  r.register(sectionDeleteModule);
   return r;
 }
