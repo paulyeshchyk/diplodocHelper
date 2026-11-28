@@ -1,65 +1,22 @@
 // src/commands/diplodoc-helper.helptag.Delete.js
 
-const { nls_ts, translate } = require('../nls_ts.js');
+'use strict';
 const vscode = require('vscode');
-const fs = require('fs');
-const path = require('path');
-
-const { isDiplodocSection } = require('../plugins/utils/path.directory.js');
-const { parse, remove } = require('../plugins/utils/frontmatter.utils.js');
+const { helptagDeleteModule } = require('../plugins/helptag/helptag.delete.module.ts');
 
 /**
- * @param {{ fsPath: string }} uri
+ * @param {any} uri
  */
 async function ux_helptag_delete(uri) {
-    if (!uri) return;
-
-    const sectionPath = uri.fsPath;
-    if (!isDiplodocSection(sectionPath)) {
-        return; // silently
-    }
-
-    const indexMdPath = path.join(sectionPath, 'index.md');
-    if (!fs.existsSync(indexMdPath)) return;
-
-    let currentHelptag = readHelpTag(indexMdPath);
-
-    if (!currentHelptag) {
-        return; // silently - no helptag
-    }
-
-    const confirm = await vscode.window.showWarningMessage(
-        translate(nls_ts.plugin.helptag.delete.confirm.title, currentHelptag),
-        { modal: true },
-        translate(nls_ts.plugin.helptag.delete.confirm.button)
-    );
-
-    if (confirm !== translate(nls_ts.plugin.helptag.delete.confirm.button)) return;
-
     try {
-        let content = fs.readFileSync(indexMdPath, 'utf8');
-        content = remove(content, 'helptag');
-
-        fs.writeFileSync(indexMdPath, content, 'utf8');
-
-        vscode.window.showInformationMessage(translate(nls_ts.plugin.helptag.delete.info.success, currentHelptag));
+        const impl = await helptagDeleteModule.load();
+        await impl.run({
+            uri,
+            uiMode: 'vscode',
+        });
     } catch (err) {
-        let msg = err instanceof Error ? err.message : `${err}`;
-        vscode.window.showErrorMessage(translate(nls_ts.plugin.helptag.delete.error.critical, msg));
-    }
-}
-
-/**
- * @param {fs.PathOrFileDescriptor} indexMdPath
- * @returns {string}
- */
-function readHelpTag(indexMdPath) {
-    try {
-        const content = fs.readFileSync(indexMdPath, 'utf8');
-        const { data } = parse(content);
-        return data.helptag || '';
-    } catch {
-        return '';
+        const msg = err instanceof Error ? err.message : String(err);
+        vscode.window.showErrorMessage(msg);
     }
 }
 

@@ -42,6 +42,8 @@ import { sectionAddModule } from '../section/section.add.module.ts';
 import { sectionRenameModule } from '../section/section.rename.module.ts';
 import { sectionMoveModule } from '../section/section.move.module.ts';
 import { sectionDeleteModule } from '../section/section.delete.module.ts';
+import { helptagUpdateModule } from '../helptag/helptag.update.module.ts';
+import { helptagDeleteModule } from '../helptag/helptag.delete.module.ts';
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -92,5 +94,8 @@ export function createRegistry(): CommandRegistry {
   r.register(sectionRenameModule);
   r.register(sectionMoveModule);
   r.register(sectionDeleteModule);
+  //helptag
+  r.register(helptagUpdateModule);
+  r.register(helptagDeleteModule);
   return r;
 }
