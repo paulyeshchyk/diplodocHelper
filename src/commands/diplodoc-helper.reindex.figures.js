@@ -1,25 +1,25 @@
 // src/commands/diplodoc-helper.section.ReindexDirectories.js
 
-const { nls_ts, translate } = require('../nls_ts.js');
+'use strict';
 const vscode = require('vscode');
-const { reindexFigures } = require('../plugins/reindexer/reindexer.figures.js');
+const { nls_ts, translate } = require('../nls_ts.js');
+const { reindexFiguresModule } = require('../plugins/reindexer/reindexer.figures.module.ts');
 const { DiplodocConfigFromWorkspace } = require('../config/vscode.config.manager.js');
 const { CONFIG_KEY } = require('../contrib/config/constants.ts');
 
 /**
- * @param {{ fsPath: string }} uri
+ * @param {{ fsPath: any; }} uri
  */
 async function ux_reindex_figures(uri) {
     if (!uri) return;
-
     const targetDir = uri.fsPath;
 
-    /** @type {ReindexFiguresResult} */
     let result = {
         success: false,
         total: 0,
         reason: 'not started',
     };
+
     await vscode.window.withProgress(
         {
             location: vscode.ProgressLocation.Notification,
@@ -27,21 +27,34 @@ async function ux_reindex_figures(uri) {
             cancellable: false,
         },
         async () => {
-            const configObj = DiplodocConfigFromWorkspace(CONFIG_KEY);
-            const vscodeLocale = vscode.env.language;
-            result = reindexFigures(targetDir, vscodeLocale, configObj);
-        }
+            try {
+                const impl = await reindexFiguresModule.load();
+                const configObj = DiplodocConfigFromWorkspace(CONFIG_KEY);
+                const vscodeLocale = vscode.env.language;
+                await impl.run({
+                    rootDir: targetDir,
+                    lang: vscodeLocale,
+                    configObj,
+                    uiMode: 'vscode',
+                });
+                result.success = true;
+            } catch (err) {
+                const msg = err instanceof Error ? err.message : String(err);
+                result.success = false;
+                result.reason = msg;
+            }
+        },
     );
 
     switch (result.success) {
         case true:
             vscode.window.showInformationMessage(
-                translate(nls_ts.plugin.reindex.figures.info.successDetailed, result.total)
+                translate(nls_ts.plugin.reindex.figures.info.successDetailed, result.total),
             );
             break;
         case false:
             vscode.window.showWarningMessage(
-                translate(nls_ts.plugin.reindex.figures.info.failDetailed, result.reason || 'unknown')
+                translate(nls_ts.plugin.reindex.figures.info.failDetailed, result.reason || 'unknown'),
             );
             break;
     }

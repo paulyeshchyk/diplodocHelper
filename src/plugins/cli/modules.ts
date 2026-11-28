@@ -53,6 +53,7 @@ import { linterAbbrsModule } from '../linter/linter.abbrs.module.ts';
 import { linterTermsModule } from '../linter/linter.terms.module.ts';
 import { linkCopyModule } from '../clipboard/link.copy.module.ts';
 import { imagePasteModule } from '../clipboard/image.paste.module.ts';
+import { reindexDirectoriesModule } from '../reindexer/reindexer.directories.module.ts';
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -118,5 +119,8 @@ export function createRegistry(): CommandRegistry {
   //clipboard
   r.register(linkCopyModule);
   r.register(imagePasteModule);
+  //reindex
+  r.register(reindexDirectoriesModule);
+
   return r;
 }
