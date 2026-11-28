@@ -44,6 +44,10 @@ import { sectionMoveModule } from '../section/section.move.module.ts';
 import { sectionDeleteModule } from '../section/section.delete.module.ts';
 import { helptagUpdateModule } from '../helptag/helptag.update.module.ts';
 import { helptagDeleteModule } from '../helptag/helptag.delete.module.ts';
+import { contextUpdateModule } from '../context/context.update.module.ts';
+import { contextDeleteModule } from '../context/context.delete.module.ts';
+import { contextGenerateModule } from '../context/context.generate.module.ts';
+import { contextWipeModule } from '../context/context.wipe.module.ts';
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -97,5 +101,11 @@ export function createRegistry(): CommandRegistry {
   //helptag
   r.register(helptagUpdateModule);
   r.register(helptagDeleteModule);
+  //contexts
+  r.register(contextUpdateModule);
+  r.register(contextDeleteModule);
+  r.register(contextGenerateModule);
+  r.register(contextWipeModule);
+
   return r;
 }

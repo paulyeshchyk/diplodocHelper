@@ -1,22 +1,22 @@
 // diplodoc-helper.context.WipeEmptyDirectories.js
 
-const { nls_ts, translate } = require('../nls_ts.js');
+'use strict';
 const vscode = require('vscode');
-
-const { cleanupEmptyDirectories, getLanguageRoot } = require('../plugins/utils/path.directory.js');
+const { contextWipeModule } = require('../plugins/context/context.wipe.module.ts');
 
 /**
- * Очистка пустых папок после реиндексации
- * @param {{ fsPath: any; }} uri
+ * @param {any} uri
  */
 async function ux_directories_wipe(uri) {
-    if (!uri) return;
-
-    const languageRoot = getLanguageRoot(uri.fsPath); // если функция доступна
-    const success = cleanupEmptyDirectories(uri.fsPath, languageRoot);
-
-    if (success) {
-        vscode.window.showInformationMessage(translate(nls_ts.plugin.context.wipe.success, uri.fsPath));
+    try {
+        const impl = await contextWipeModule.load();
+        await impl.run({
+            uri,
+            uiMode: 'vscode',
+        });
+    } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        vscode.window.showErrorMessage(msg);
     }
 }
 
