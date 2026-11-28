@@ -51,6 +51,8 @@ import { contextWipeModule } from '../context/context.wipe.module.ts';
 import { linterLinksModule } from '../linter/linter.links.module.ts';
 import { linterAbbrsModule } from '../linter/linter.abbrs.module.ts';
 import { linterTermsModule } from '../linter/linter.terms.module.ts';
+import { linkCopyModule } from '../clipboard/link.copy.module.ts';
+import { imagePasteModule } from '../clipboard/image.paste.module.ts';
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -109,10 +111,12 @@ export function createRegistry(): CommandRegistry {
   r.register(contextDeleteModule);
   r.register(contextGenerateModule);
   r.register(contextWipeModule);
-
+  //linter
   r.register(linterLinksModule);
   r.register(linterAbbrsModule);
   r.register(linterTermsModule);
-
+  //clipboard
+  r.register(linkCopyModule);
+  r.register(imagePasteModule);
   return r;
 }
