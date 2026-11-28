@@ -55,6 +55,8 @@ import { linkCopyModule } from '../clipboard/link.copy.module.ts';
 import { imagePasteModule } from '../clipboard/image.paste.module.ts';
 import { reindexDirectoriesModule } from '../reindexer/reindexer.directories.module.ts';
 import { linkPasteModule } from '../link/link.paste.module.ts';
+import { termAddModule } from '../terms/term.add.module.ts';
+import { termGenerateModule } from '../terms/term.generate.module.ts';
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -124,6 +126,9 @@ export function createRegistry(): CommandRegistry {
   r.register(reindexDirectoriesModule);
   //link
   r.register(linkPasteModule);
+  //terms
+  r.register(termAddModule);
+  r.register(termGenerateModule);
 
   return r;
 }
