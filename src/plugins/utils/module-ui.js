@@ -4,7 +4,7 @@
  * UI-порт для ModuleDef: сообщения без прямого vscode в бизнес-логике.
  *
  * @typedef {'console' | 'vscode' | 'both'} ModuleUiMode
- * @typedef {{ info: (message: string) => void, warn: (message: string) => void }} ModuleUi
+ * @typedef {{ info: (message: string) => void, warn: (message: string) => void, error: (message: string) => void }} ModuleUi
  */
 
 'use strict';
