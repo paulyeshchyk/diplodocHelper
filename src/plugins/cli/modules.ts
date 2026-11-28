@@ -48,6 +48,9 @@ import { contextUpdateModule } from '../context/context.update.module.ts';
 import { contextDeleteModule } from '../context/context.delete.module.ts';
 import { contextGenerateModule } from '../context/context.generate.module.ts';
 import { contextWipeModule } from '../context/context.wipe.module.ts';
+import { linterLinksModule } from '../linter/linter.links.module.ts';
+import { linterAbbrsModule } from '../linter/linter.abbrs.module.ts';
+import { linterTermsModule } from '../linter/linter.terms.module.ts';
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -106,6 +109,10 @@ export function createRegistry(): CommandRegistry {
   r.register(contextDeleteModule);
   r.register(contextGenerateModule);
   r.register(contextWipeModule);
+
+  r.register(linterLinksModule);
+  r.register(linterAbbrsModule);
+  r.register(linterTermsModule);
 
   return r;
 }
