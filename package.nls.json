@@ -66,6 +66,7 @@
   "plugin.abbr.add.error.noEditor": "No active editor",
   "plugin.abbr.add.error.noSelection": "Select text or place cursor on a word",
   "plugin.abbr.add.error.notInLanguageFolder": "File must be inside docs/<language>/",
+  "plugin.gost.add.error.notInLanguageFolder": "File must be inside docs/<language>/",
   "plugin.abbr.add.error.notMarkdown": "Command works only in Markdown files",
   "plugin.abbr.add.full.error.empty": "Full form cannot be empty",
   "plugin.abbr.add.full.placeholder": "For example: State Standard",

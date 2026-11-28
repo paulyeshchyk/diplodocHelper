@@ -66,6 +66,7 @@
   "plugin.abbr.add.error.noEditor": "Нет активного редактора",
   "plugin.abbr.add.error.noSelection": "Выделите текст или поставьте курсор на слово",
   "plugin.abbr.add.error.notInLanguageFolder": "Файл должен находиться внутри docs/<язык>/",
+  "plugin.gost.add.error.notInLanguageFolder": "Файл должен находиться внутри docs/<язык>/",
   "plugin.abbr.add.error.notMarkdown": "Команда работает только в Markdown-файлах",
   "plugin.abbr.add.full.error.empty": "Полная форма не может быть пустой",
   "plugin.abbr.add.full.placeholder": "Например: Государственный стандарт",

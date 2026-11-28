@@ -57,6 +57,8 @@ import { reindexDirectoriesModule } from '../reindexer/reindexer.directories.mod
 import { linkPasteModule } from '../link/link.paste.module.ts';
 import { termAddModule } from '../terms/term.add.module.ts';
 import { termGenerateModule } from '../terms/term.generate.module.ts';
+import { gostAddModule } from '../gosts/gost.add.module.ts';
+import { gostInsertModule } from '../gosts/gost.insert.module.ts';
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -129,6 +131,9 @@ export function createRegistry(): CommandRegistry {
   //terms
   r.register(termAddModule);
   r.register(termGenerateModule);
+  //gost
+  r.register(gostAddModule);
+  r.register(gostInsertModule);
 
   return r;
 }
