@@ -188,7 +188,7 @@ class LinkCollapseDecorator {
       return;
     }
 
-    const config = vscode.workspace.getConfiguration('diplodocHelper');
+    const config = vscode.workspace.getConfiguration('diplodoc-helper');
     const isCollapseLinks = config.get('collapseLinkUrls', true);
     const isCollapseFigcaption = config.get('collapseFigcaptionAttrs', true);
     const minLength = config.get('collapseLinkMinLength', 8);
