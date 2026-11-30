@@ -2,7 +2,7 @@
     "name": "diplodochelper",
     "displayName": "%displayName%",
     "description": "%description%",
-    "version": "2.0.3",
+    "version": "2.0.4",
     "repository": {
         "url": "https://github.com/paulyeshchyk/diplodocHelper"
     },
@@ -209,37 +209,51 @@
         "menus": {},
         "configuration": {
             "title": "Diplodoc Helper",
-            "properties": {
-                "diplodoc-helper.figureCaptionPrefix": {
-                    "type": "string",
-                    "default": "Рисунок ",
-                    "description": "%extension.settings.figureCaptionPrefix.description%",
-                    "order": 10
-                },
-                "diplodoc-helper.figureReferenceCaptionPrefix": {
-                    "type": "string",
-                    "default": "( рис. {0})",
-                    "description": "%extension.settings.figureReferenceCaptionPrefix.description%",
-                    "order": 20
-                },
-                "diplodoc-helper.usePollingForContext": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "%extension.settings.usePollingForContext.description%",
-                    "order": 30
-                },
-                "diplodoc-helper.contextPollingInterval": {
-                    "type": "number",
-                    "default": 800,
-                    "description": "%extension.settings.contextPollingInterval.description%",
-                    "order": 40
-                },
-                "diplodoc-helper.defaultLanguage": {
-                    "type": "string",
-                    "default": "ru",
-                    "description": "Настройка defaultLanguage",
-                    "order": 50
-                }
+            "diplodocHelper.collapseFigcaptionAttrs": {
+                "type": "boolean",
+                "default": true,
+                "description": "Сворачивать атрибуты (class, id) внутри тега <figcaption ...>."
+            },
+            "diplodocHelper.collapseLinkUrls": {
+                "type": "boolean",
+                "default": true,
+                "description": "Скрывать адреса ссылок (URL) в Markdown и HTML-тегах, заменяя их на многоточие."
+            },
+            "diplodocHelper.collapseLinkMinLength": {
+                "type": "number",
+                "default": 8,
+                "minimum": 1,
+                "description": "Минимальная длина адреса ссылки, начиная с которой он будет сворачиваться."
+            },
+            "diplodoc-helper.figureCaptionPrefix": {
+                "type": "string",
+                "default": "Рисунок ",
+                "description": "%extension.settings.figureCaptionPrefix.description%",
+                "order": 10
+            },
+            "diplodoc-helper.figureReferenceCaptionPrefix": {
+                "type": "string",
+                "default": "( рис. {0})",
+                "description": "%extension.settings.figureReferenceCaptionPrefix.description%",
+                "order": 20
+            },
+            "diplodoc-helper.usePollingForContext": {
+                "type": "boolean",
+                "default": true,
+                "description": "%extension.settings.usePollingForContext.description%",
+                "order": 30
+            },
+            "diplodoc-helper.contextPollingInterval": {
+                "type": "number",
+                "default": 800,
+                "description": "%extension.settings.contextPollingInterval.description%",
+                "order": 40
+            },
+            "diplodoc-helper.defaultLanguage": {
+                "type": "string",
+                "default": "ru",
+                "description": "Настройка defaultLanguage",
+                "order": 50
             }
         }
     },

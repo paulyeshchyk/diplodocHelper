@@ -12,9 +12,84 @@ const { AbbrCodeActionProvider } = require('./commands/vscode.abbr.CodeActionPro
 const { AbbrHighlighter } = require('./commands/vscode.abbr.Highlighter');
 const { TermCodeActionProvider } = require('./commands/vscode.term.CodeActionProvider');
 const { TermHighlighter } = require('./commands/vscode.term.Highlighter');
+const { LinkCollapseDecorator } = require('./plugins/linkFolding/link.collapse.decorator.js');
 
 /** @type {ContextManager | null} */
 let contextManager = null;
+
+/**
+ * @param {vscode.ExtensionContext} context
+ */
+function activateFolding(context) {
+
+
+    context.subscriptions.push(
+        vscode.workspace.onDidChangeConfiguration((event) => {
+            if (
+                event.affectsConfiguration('diplodocHelper.collapseLinkUrls') ||
+                event.affectsConfiguration('diplodocHelper.collapseLinkMinLength') ||
+                event.affectsConfiguration('diplodocHelper.collapseFigcaptionAttrs')
+            ) {
+                triggerUpdateDecorations();
+            }
+        })
+    );
+
+    const linkDecorator = new LinkCollapseDecorator();
+    context.subscriptions.push(linkDecorator);
+
+    /**
+     * @type {string | number | NodeJS.Timeout | undefined}
+     */
+    let timeout = undefined;
+
+    function triggerUpdateDecorations(throttle = false) {
+        if (timeout) {
+            clearTimeout(timeout);
+            timeout = undefined;
+        }
+        if (throttle) {
+            timeout = setTimeout(() => {
+                linkDecorator.updateDecorations(vscode.window.activeTextEditor);
+            }, 150);
+        } else {
+            linkDecorator.updateDecorations(vscode.window.activeTextEditor);
+        }
+    }
+
+    // Первичный запуск при активации
+    if (vscode.window.activeTextEditor) {
+        triggerUpdateDecorations();
+    }
+
+    // Переключение вкладок
+    context.subscriptions.push(
+        vscode.window.onDidChangeActiveTextEditor(() => {
+            triggerUpdateDecorations();
+        })
+    );
+
+    // Редактирование текста документа
+    context.subscriptions.push(
+        vscode.workspace.onDidChangeTextDocument((event) => {
+            if (
+                vscode.window.activeTextEditor &&
+                event.document === vscode.window.activeTextEditor.document
+            ) {
+                triggerUpdateDecorations(true);
+            }
+        })
+    );
+
+    // Перемещение курсора (чтобы ссылка разворачивалась при клике/наведении курсора)
+    context.subscriptions.push(
+        vscode.window.onDidChangeTextEditorSelection((event) => {
+            if (event.textEditor === vscode.window.activeTextEditor) {
+                triggerUpdateDecorations();
+            }
+        })
+    );
+}
 
 /**
  * @param {vscode.ExtensionContext} context
@@ -35,6 +110,10 @@ function activate(context) {
         const cmd = vscode.commands.registerCommand(commandName, handler);
         registeredCommands.push(cmd);
     }
+
+
+    activateFolding(context);
+
     context.subscriptions.push(...registeredCommands);
 
     // Регистрируем остальные провайдеры
