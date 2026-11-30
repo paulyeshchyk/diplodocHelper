@@ -381,7 +381,7 @@
     "severity": "major",
     "module": "[`МодульManifest`](/ru/Модули/Registry/МодульManifest/index.html)",
     "title": "`menuItem`/`submenuItem` — порядок аргументов",
-    "details": "<code class='language-javascript'>\nfunction menuItem(command, when, groupName, groupOrder, order, separator = SeparatorPosition.NONE) {\n</code>\n\nШесть аргументов. В декларации:\n\n<code class='language-javascript'>\nmenuItem('diplodoc-helper.createSection', WHEN.EXPLORER_IS_FOLDER, GROUP.DIPLODOC_SECTION, GROUP_ORDER.SECTION, 1)\n</code>\n\nПять аргументов (без `separator`). Читается как «createSection — когда IS_FOLDER, группа DIPLODOC_SECTION, порядок SECTION, 1». Порядок `groupName, groupOrder, order` — неинтуитивен (обычно наоборот). При большом количестве команд — легко перепутать."
+    "details": "<code class='language-javascript'>\nfunction menuItem(command, when, groupName, groupOrder, order, separator = SeparatorPosition.NONE) {\n</code>\n\nШесть аргументов. В декларации:\n\n<code class='language-javascript'>\nmenuItem('diplodoc-helper.section.create', WHEN.EXPLORER_IS_FOLDER, GROUP.DIPLODOC_SECTION, GROUP_ORDER.SECTION, 1)\n</code>\n\nПять аргументов (без `separator`). Читается как «createSection — когда IS_FOLDER, группа DIPLODOC_SECTION, порядок SECTION, 1». Порядок `groupName, groupOrder, order` — неинтуитивен (обычно наоборот). При большом количестве команд — легко перепутать."
   },
   {
     "id": "KI-136",

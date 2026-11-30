@@ -243,13 +243,13 @@ function buildContributes(rootMenus, allSubmenus, commands) {
 
 ```json
 {
-  "commands": [{ "command": "diplodoc-helper.createSection", "title": "%command.md.section.create%" }, …],
+  "commands": [{ "command": "diplodoc-helper.section.create", "title": "%command.md.section.create%" }, …],
   "submenus": [{ "id": "diplodoc.explorer.context.menu", "label": "%submenu.diplodoc%" }, …],
   "menus": {
     "editor/context": [{ "submenu": "diplodoc.editor.context.menu", "group": "8.diplodoc.menu@1" }],
     "explorer/context": [{ "submenu": "diplodoc.explorer.context.menu", "group": "8.diplodoc.menu@1" }],
     "diplodoc.explorer.context.menu": [
-      { "command": "diplodoc-helper.createSection", "when": "explorerResourceIsFolder", "group": "1.diplodoc.section@1" },
+      { "command": "diplodoc-helper.section.create", "when": "explorerResourceIsFolder", "group": "1.diplodoc.section@1" },
       …
     ],
     "diplodoc.lint.explorer.context.menu": [

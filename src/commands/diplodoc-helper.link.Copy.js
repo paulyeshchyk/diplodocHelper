@@ -1,47 +1,22 @@
 //diplodoc-helper.link.Copy.js
 
+'use strict';
 const vscode = require('vscode');
-const path = require('path');
-const fs = require('fs');
-const { IndexMdFileRead } = require('../plugins/utils/md.index.file');
-const { translate } = require('../nls_loader');
+const { linkCopyModule } = require('../plugins/clipboard/link.copy.module.ts');
 
 /**
- * @param {vscode.Uri} uri
+ * @param {any} uri
  */
 async function ux_link_copy(uri) {
-    if (!uri) return;
-
-    const fsPath = uri.fsPath;
-    const stats = fs.statSync(fsPath);
-
-    let targetPath = fsPath;
-
-    let title = buildTitle(stats, fsPath);
-
-    /** @type {ClipboardLink}*/
-    const data = {
-        sourceLinkName: title,
-        sourceLinkPath: targetPath,
-        isImage: /\.(png|jpe?g|gif|svg|webp)$/i.test(fsPath), // Пометка, если это картинка
-    };
-
-    await vscode.env.clipboard.writeText(JSON.stringify(data));
-    vscode.window.showInformationMessage(translate('plugin.link.copy.info.success', title));
-}
-
-/**
- * @param {fs.Stats} stats
- * @param {string} fsPath
- */
-function buildTitle(stats, fsPath) {
-    if (stats.isDirectory()) {
-        // Логика для раздела (папки)
-        const section = IndexMdFileRead(fsPath);
-        return section?.pureTitle || path.basename(fsPath);
-    } else {
-        // Логика для файла (картинки, документы)
-        return path.basename(fsPath);
+    try {
+        const impl = await linkCopyModule.load();
+        await impl.run({
+            uri,
+            uiMode: 'vscode',
+        });
+    } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        vscode.window.showErrorMessage(msg);
     }
 }
 

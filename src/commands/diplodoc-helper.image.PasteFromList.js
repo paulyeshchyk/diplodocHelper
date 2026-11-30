@@ -1,112 +1,61 @@
 // diplodoc-helper.image.PasteFromList.js
+'use strict';
 const vscode = require('vscode');
 const path = require('path');
-const { showImagePicker } = require('./vscode.prompts.imagePicker');
-const { getRelativeLink } = require('../plugins/utils/path.extract');
-const { ExtractMdLinks, ExtractFigures } = require('../plugins/utils/md.links.extract');
-const { FindMdFiles } = require('./vscode.FindFiles');
-
-/** @import {ImageItem} from '../plugins/model/imageitem.model' */
+const { nls_ts, translate } = require('../nls_ts.js');
+const { showImagePicker } = require('./vscode.prompts.imagePicker.js');
+const { collectAllImages, run: imagePasteListRun } = require('../plugins/clipboard/image.paste.list.js');
 
 async function ux_image_paste_list() {
     const editor = vscode.window.activeTextEditor;
     if (!editor || editor.document.languageId !== 'markdown') {
-        vscode.window.showWarningMessage('Команду можно использовать только в Markdown-файлах');
+        vscode.window.showWarningMessage(translate('Команду можно использовать только в Markdown-файлах'));
         return;
     }
 
-    const currentFilePath = editor.document.uri.fsPath;
     const workspaceFolders = vscode.workspace.workspaceFolders;
     if (!workspaceFolders) return;
 
     const rootDir = workspaceFolders[0].uri.fsPath;
-    const images = await collectAllImages(rootDir);
+    const currentFilePath = editor.document.uri.fsPath;
 
-    if (images.length === 0) {
-        vscode.window.showInformationMessage('Изображения не найдены');
-        return;
-    }
+    vscode.window.withProgress(
+        { location: vscode.ProgressLocation.Notification, title: 'Сбор изображений...' },
+        async () => {
+            try {
+                const images = await collectAllImages(rootDir);
+                if (images.length === 0) {
+                    vscode.window.showInformationMessage('Изображения не найдены');
+                    return;
+                }
 
-    // Определяем собственную функцию форматирования деталей
-    const formatDetail = (/** @type {ImageItem} */ img) => {
-        return img.type === 'figure' ? `Figure • ${img.id}` : `Изображение • ${path.basename(img.targetPath)}`;
-    };
+                const formatDetail = (/** @type {{ type: string; id: any; targetPath: string; }} */ img) => {
+                    return img.type === 'figure' ? `Figure • ${img.id}` : `Изображение • ${path.basename(img.targetPath)}`;
+                };
 
-    const selectedImage = await showImagePicker(images, rootDir, {
-        placeHolder: 'Выберите изображение для ссылки...',
-        formatDetail: formatDetail,
-    });
+                const selectedImage = await showImagePicker(images, rootDir, {
+                    placeHolder: 'Выберите изображение для ссылки...',
+                    formatDetail: formatDetail,
+                });
 
-    if (!selectedImage) return;
+                if (!selectedImage) return;
 
-    const relativeLink = getRelativeLink(currentFilePath, selectedImage);
-    const markdownLink = `![*${selectedImage.caption}*](${relativeLink})`;
+                const { markdownLink } = imagePasteListRun({
+                    currentFilePath,
+                    selectedImage,
+                });
 
-    await editor.edit(editBuilder => {
-        editBuilder.insert(editor.selection.active, markdownLink);
-    });
+                await editor.edit(editBuilder => {
+                    editBuilder.insert(editor.selection.active, markdownLink);
+                });
 
-    vscode.window.showInformationMessage(`Вставлена ссылка: ${selectedImage.caption}`);
-}
-
-/**
- * @param {string | vscode.Uri | vscode.WorkspaceFolder} rootDir
- */
-async function collectAllImages(rootDir) {
-    const imageByNormalizedPath = new Map();
-
-    const mdFiles = await FindMdFiles(rootDir);
-
-    /** @type ImageItem[] */
-    const images = [];
-
-    for (const fileUri of mdFiles) {
-        await ExtractFigures(fileUri.fsPath, (key, image) => {
-            if (!imageByNormalizedPath.has(key)) {
-                images.push(image);
-                imageByNormalizedPath.set(key, image);
+                vscode.window.showInformationMessage(`Вставлена ссылка: ${selectedImage.caption || path.basename(selectedImage.targetPath)}`);
+            } catch (err) {
+                const msg = err instanceof Error ? err.message : String(err);
+                vscode.window.showErrorMessage(`Ошибка вставки: ${msg}`);
             }
-        });
-        await ExtractMdLinks(fileUri.fsPath, (key, image) => {
-            if (!imageByNormalizedPath.has(key)) {
-                images.push(image);
-                imageByNormalizedPath.set(key, image);
-            }
-        });
-    }
-
-    // Сортировка
-    images.sort((a, b) => {
-        // 1. Сначала по типу (figure раньше остальных)
-        if (a.type !== b.type) {
-            return a.type === 'figure' ? -1 : 1;
         }
-
-        // 2. Извлекаем номер рисунка
-        const numA = extractFigureNumber(a.caption);
-        const numB = extractFigureNumber(b.caption);
-
-        // 3. Если номера отличаются — сортируем по ним численно
-        if (numA !== numB) {
-            return numA - numB;
-        }
-
-        // 4. Если номера одинаковые или не найдены — сортируем по тексту подписи
-        const captionA = a.caption ?? '';
-        const captionB = b.caption ?? '';
-        return captionA.localeCompare(captionB);
-    });
-
-    return images;
+    );
 }
 
-/**
- * @param {string | undefined} caption
- */
-function extractFigureNumber(caption) {
-    if (!caption) return 0;
-
-    const match = caption.match(/(?:Рисунок|Figure)\s*(\d+)/i);
-    return match ? parseInt(match[1], 10) : 0;
-}
 module.exports = { ux_image_paste_list };

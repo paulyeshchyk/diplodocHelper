@@ -4,7 +4,7 @@ const {
   findFigureBlocks,
   validateFigureIntegrity,
   getFiguresFullyInside,
-} = require('./diplodoc-helper.content.figure.validate');
+} = require('./figure.validate');
 
 describe('diplodoc-helper.content.figure.validate', () => {
   const sampleFigure = [

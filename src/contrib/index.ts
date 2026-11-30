@@ -1,6 +1,6 @@
 // src/contrib/index.ts
 
-export { COMMANDS } from './commands.ts';
+export { COMMANDS } from './config/commands.ts';
 export { MENUS } from './config/menus.ts';
 export { KEYBINDINGS } from './config/keybindings.ts';
 export { INTERNAL_HANDLERS } from './internal-handlers.ts';

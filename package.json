@@ -2,7 +2,7 @@
     "name": "diplodochelper",
     "displayName": "%displayName%",
     "description": "%description%",
-    "version": "1.67.0",
+    "version": "2.0.3",
     "repository": {
         "url": "https://github.com/paulyeshchyk/diplodocHelper"
     },
@@ -61,7 +61,7 @@
                 "title": "%command.md.content.duplicate%"
             },
             {
-                "command": "diplodoc-helper.createSection",
+                "command": "diplodoc-helper.section.create",
                 "title": "%command.md.section.create%"
             },
             {
@@ -146,7 +146,7 @@
             },
             {
                 "command": "diplodoc-helper.generateContextmap",
-                "title": "diplodoc-helper.generateContextmap"
+                "title": "command.contextmap.generate"
             },
             {
                 "command": "diplodoc-helper.abbr.Add",
@@ -205,267 +205,8 @@
                 "title": "%command.md.format%"
             }
         ],
-        "submenus": [
-            {
-                "id": "diplodoc.explorer.context.menu",
-                "label": "%submenu.diplodoc%"
-            },
-            {
-                "id": "diplodoc.editor.context.menu",
-                "label": "%submenu.diplodoc%"
-            },
-            {
-                "id": "diplodoc.context.explorer.context.menu",
-                "label": "%submenu.context%"
-            },
-            {
-                "id": "diplodoc.helptag.explorer.context.menu",
-                "label": "%submenu.helptag%"
-            },
-            {
-                "id": "diplodoc.lint.explorer.context.menu",
-                "label": "%submenu.lint%"
-            },
-            {
-                "id": "diplodoc.reindexier.explorer.context.menu",
-                "label": "%submenu.reindexier%"
-            },
-            {
-                "id": "diplodoc.abbrs.explorer.context.menu",
-                "label": "%submenu.abbrs%"
-            },
-            {
-                "id": "diplodoc.terms.explorer.context.menu",
-                "label": "%submenu.terms%"
-            },
-            {
-                "id": "diplodoc.other.explorer.context.menu",
-                "label": "%submenu.other%"
-            }
-        ],
-        "menus": {
-            "editor/context": [
-                {
-                    "submenu": "diplodoc.editor.context.menu",
-                    "when": "(editorTextFocus && !editorReadonly)",
-                    "group": "9.diplodoc.menu@1"
-                }
-            ],
-            "explorer/context": [
-                {
-                    "submenu": "diplodoc.explorer.context.menu",
-                    "group": "9.diplodoc.menu@1"
-                }
-            ],
-            "diplodoc.explorer.context.menu": [
-                {
-                    "command": "diplodoc-helper.createSection",
-                    "when": "explorerResourceIsFolder",
-                    "group": "1.diplodoc.section@1"
-                },
-                {
-                    "command": "diplodoc-helper.smart.delete",
-                    "when": "explorerResourceIsFolder || resourceExtname == .md || resourceExtname == .png || resourceExtname == .jpg || resourceExtname == .svg",
-                    "group": "1.diplodoc.section@2"
-                },
-                {
-                    "command": "diplodoc-helper.renameSection",
-                    "when": "explorerResourceIsFolder",
-                    "group": "1.diplodoc.section@3"
-                },
-                {
-                    "command": "diplodoc-helper.moveSection",
-                    "when": "explorerResourceIsFolder",
-                    "group": "1.diplodoc.section@4"
-                },
-                {
-                    "command": "diplodoc-helper.copyLink",
-                    "when": "explorerResourceIsFolder || resourceExtname == .md || resourceExtname == .png || resourceExtname == .jpg || resourceExtname == .svg",
-                    "group": "a1.diplodoc.section@1"
-                },
-                {
-                    "submenu": "diplodoc.context.explorer.context.menu",
-                    "when": "explorerResourceIsFolder",
-                    "group": "b2.diplodoc.other@1"
-                },
-                {
-                    "submenu": "diplodoc.helptag.explorer.context.menu",
-                    "when": "explorerResourceIsFolder",
-                    "group": "b2.diplodoc.other@2"
-                },
-                {
-                    "submenu": "diplodoc.lint.explorer.context.menu",
-                    "when": "explorerResourceIsFolder",
-                    "group": "c2.diplodoc.lint@1"
-                },
-                {
-                    "submenu": "diplodoc.other.explorer.context.menu",
-                    "when": "explorerResourceIsFolder",
-                    "group": "z2.diplodoc.other@1"
-                }
-            ],
-            "diplodoc.editor.context.menu": [
-                {
-                    "command": "diplodoc-helper.moveContent",
-                    "when": "(editorTextFocus && editorHasSelection && resourceExtname == .md)",
-                    "group": "7.diplodoc.section@1"
-                },
-                {
-                    "command": "diplodoc-helper.duplicateContent",
-                    "when": "(editorTextFocus && editorHasSelection && resourceExtname == .md)",
-                    "group": "7.diplodoc.section@2"
-                },
-                {
-                    "command": "diplodoc-helper.pasteImageFromClipboard",
-                    "when": "(editorTextFocus && resourceExtname == .md)",
-                    "group": "8.diplodoc.section@1"
-                },
-                {
-                    "command": "diplodoc-helper.pasteImageFromList",
-                    "when": "(editorTextFocus && resourceExtname == .md)",
-                    "group": "8.diplodoc.section@2"
-                },
-                {
-                    "command": "diplodoc-helper.pasteLink",
-                    "when": "editorTextFocus && !editorReadonly && (diplodoc-helper:canPasteMarkdownLink || resourceFilename =~ /^(gosts|abbreviations)\\.yaml$/)",
-                    "group": "8.diplodoc.section@3"
-                },
-                {
-                    "command": "diplodoc-helper.abbr.Add",
-                    "when": "(editorLangId == yaml || editorLangId == markdown)",
-                    "group": "a8.diplodoc.section@1"
-                },
-                {
-                    "command": "diplodoc-helper.term.Add",
-                    "when": "(editorLangId == yaml || editorLangId == markdown)",
-                    "group": "a8.diplodoc.section@2"
-                },
-                {
-                    "command": "diplodoc-helper.gost.Insert",
-                    "when": "(editorLangId == yaml || editorLangId == markdown)",
-                    "group": "a8.diplodoc.section@3"
-                },
-                {
-                    "command": "diplodoc-helper.yaml.format",
-                    "when": "(editorLangId == yaml && editorHasSelection)",
-                    "group": "b8.diplodoc.section@1"
-                },
-                {
-                    "command": "diplodoc-helper.settings",
-                    "when": "(editorLangId == markdown)",
-                    "group": "z99.diplodoc.section@5"
-                }
-            ],
-            "diplodoc.context.explorer.context.menu": [
-                {
-                    "command": "diplodoc-helper.context.Update",
-                    "when": "explorerResourceIsFolder",
-                    "group": "3.diplodoc.section@1"
-                },
-                {
-                    "command": "diplodoc-helper.context.Delete",
-                    "when": "explorerResourceIsFolder",
-                    "group": "3.diplodoc.section@2"
-                },
-                {
-                    "command": "diplodoc-helper.generateContexts",
-                    "when": "explorerResourceIsFolder",
-                    "group": "z3.diplodoc.generators@3"
-                }
-            ],
-            "diplodoc.helptag.explorer.context.menu": [
-                {
-                    "command": "diplodoc-helper.helptag.Update",
-                    "when": "explorerResourceIsFolder",
-                    "group": "4.diplodoc.section@1"
-                },
-                {
-                    "command": "diplodoc-helper.helptag.Delete",
-                    "when": "explorerResourceIsFolder",
-                    "group": "4.diplodoc.section@2"
-                },
-                {
-                    "command": "diplodoc-helper.generateHelpMaps",
-                    "when": "explorerResourceIsFolder",
-                    "group": "z4.diplodoc.generators@3"
-                }
-            ],
-            "diplodoc.lint.explorer.context.menu": [
-                {
-                    "command": "diplodoc-helper.linter.links",
-                    "when": "explorerResourceIsFolder",
-                    "group": "5.diplodoc.generators@1"
-                },
-                {
-                    "command": "diplodoc-helper.wipeEmptyDirectories",
-                    "when": "explorerResourceIsFolder",
-                    "group": "z5.diplodoc.files@1"
-                }
-            ],
-            "diplodoc.reindexier.explorer.context.menu": [
-                {
-                    "command": "diplodoc-helper.reindexDirectories",
-                    "when": "explorerResourceIsFolder",
-                    "group": "5.diplodoc.generators@1"
-                },
-                {
-                    "command": "diplodoc-helper.reindexFigures",
-                    "when": "explorerResourceIsFolder",
-                    "group": "5.diplodoc.generators@2"
-                },
-                {
-                    "command": "diplodoc-helper.reindexFootnotes",
-                    "when": "explorerResourceIsFolder",
-                    "group": "5.diplodoc.generators@3"
-                }
-            ],
-            "diplodoc.abbrs.explorer.context.menu": [
-                {
-                    "command": "diplodoc-helper.generateAbbrs",
-                    "when": "explorerResourceIsFolder",
-                    "group": "5.diplodoc.generators@1"
-                },
-                {
-                    "command": "diplodoc-helper.linter.abbrs",
-                    "when": "explorerResourceIsFolder",
-                    "group": "5.diplodoc.generators@2"
-                }
-            ],
-            "diplodoc.terms.explorer.context.menu": [
-                {
-                    "command": "diplodoc-helper.generateTerms",
-                    "when": "explorerResourceIsFolder",
-                    "group": "5.diplodoc.generators@1"
-                },
-                {
-                    "command": "diplodoc-helper.linter.terms",
-                    "when": "explorerResourceIsFolder",
-                    "group": "5.diplodoc.generators@2"
-                }
-            ],
-            "diplodoc.other.explorer.context.menu": [
-                {
-                    "submenu": "diplodoc.reindexier.explorer.context.menu",
-                    "when": "explorerResourceIsFolder",
-                    "group": "2.diplodoc.other@1"
-                },
-                {
-                    "command": "diplodoc-helper.generateBreadcrumbs",
-                    "when": "explorerResourceIsFolder",
-                    "group": "a10.diplodoc.generators@1"
-                },
-                {
-                    "command": "diplodoc-helper.generateContextmap",
-                    "when": "explorerResourceIsFolder",
-                    "group": "a10.diplodoc.generators@2"
-                },
-                {
-                    "command": "diplodoc-helper.installScripts",
-                    "when": "explorerResourceIsFolder",
-                    "group": "z5.diplodoc.generators@1"
-                }
-            ]
-        },
+        "submenus": [],
+        "menus": {},
         "configuration": {
             "title": "Diplodoc Helper",
             "properties": {

@@ -7,13 +7,12 @@ const {
   parseMarkdownLinks,
   splitMdPathQueryHash,
   updateLinksInContent,
-} = require('./diplodoc-helper.links.md');
-const { decodeLinkPath, encodePathSegments } = require('./diplodoc-helper.links.coder');
-const { isExternalLink } = require('../plugins/shared/parser/md/mdLinks');
-const { findFiles } = require('./diplodoc-helper.files');
-const { getLanguageRoot } = require('../plugins/utils/path.directory.js');
-const { collectMovedAnchorIds } = require('./diplodoc-helper.content.anchors');
-
+} = require('../../commands/diplodoc-helper.links.md');
+const { decodeLinkPath, encodePathSegments } = require('../../commands/diplodoc-helper.links.coder');
+const { isExternalLink } = require('../shared/parser/md/mdLinks');
+const { findFiles } = require('../../commands/diplodoc-helper.files');
+const { getLanguageRoot } = require('../utils/path.directory.js');
+const { collectMovedAnchorIds } = require('./content.anchors');
 /**
  * Проверяет, что файл изображения напрямую связан с исходным MD-файлом
  * (лежит в директории sourceDir или её подпапках, а не в общих каталогах выше по дереву).

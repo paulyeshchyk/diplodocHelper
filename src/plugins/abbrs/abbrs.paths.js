@@ -86,7 +86,7 @@ function getAbbrSubdir(lang) {
     if (!paths[lang]) {
         throw new Error(
             `[abbrs] В ${PATHS_FILE} нет пути для языка "${lang}". ` +
-                `Добавьте строку "${lang}: <путь>". Сейчас есть: ${Object.keys(paths).join(', ')}.`
+            `Добавьте строку "${lang}: <путь>". Сейчас есть: ${Object.keys(paths).join(', ')}.`
         );
     }
     return paths[lang];

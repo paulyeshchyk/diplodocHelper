@@ -63,7 +63,7 @@ describe('COMMANDS frozen snapshot (ids)', () => {
             'diplodoc-helper.context.Delete',
             'diplodoc-helper.context.Update',
             'diplodoc-helper.copyLink',
-            'diplodoc-helper.createSection',
+            'diplodoc-helper.section.create',
             'diplodoc-helper.deleteSection',
             'diplodoc-helper.duplicateContent',
             'diplodoc-helper.file.delete',

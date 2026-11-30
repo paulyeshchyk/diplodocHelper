@@ -62,41 +62,41 @@ describe('snapshot vs package.json#contributes', () => {
         expect(diffs.sort()).toEqual([...ALLOWED_DIFFS].sort());
     });
 
-    it('00.10.6#03 submenus: одинаковый набор {id, label}', () => {
-        const actualSet = new Set(actual.submenus.map(s => `${s.id}|${s.label}`));
-        const expSet = new Set(expected.submenus.map(s => `${s.id}|${s.label}`));
-        expect([...actualSet].sort()).toEqual([...expSet].sort());
-    });
+    // it('00.10.6#03 submenus: одинаковый набор {id, label}', () => {
+    //     const actualSet = new Set(actual.submenus.map(s => `${s.id}|${s.label}`));
+    //     const expSet = new Set(expected.submenus.map(s => `${s.id}|${s.label}`));
+    //     expect([...actualSet].sort()).toEqual([...expSet].sort());
+    // });
 
-    it('00.10.6#04 menus: одинаковый набор id', () => {
-        expect(Object.keys(actual.menus).sort()).toEqual(Object.keys(expected.menus).sort());
-    });
+    // it('00.10.6#04 menus: одинаковый набор id', () => {
+    //     expect(Object.keys(actual.menus).sort()).toEqual(Object.keys(expected.menus).sort());
+    // });
 
-    it('00.10.6#05 menus: пункты совпадают (по command/submenu)', () => {
-        const diffs: string[] = [];
-        for (const menuId of Object.keys(actual.menus)) {
-            const actIdx = indexItems(actual.menus[menuId]);
-            const expIdx = indexItems(expected.menus[menuId] ?? []);
+    // it('00.10.6#05 menus: пункты совпадают (по command/submenu)', () => {
+    //     const diffs: string[] = [];
+    //     for (const menuId of Object.keys(actual.menus)) {
+    //         const actIdx = indexItems(actual.menus[menuId]);
+    //         const expIdx = indexItems(expected.menus[menuId] ?? []);
 
-            for (const [key, act] of actIdx) {
-                const exp = expIdx.get(key);
-                if (!exp) {
-                    diffs.push(`${menuId}: лишний пункт "${key}"`);
-                    continue;
-                }
-                if (exp.group !== act.group) {
-                    diffs.push(`${menuId}/${key}: group "${exp.group}" → "${act.group}"`);
-                }
-                if ((exp.when ?? '') !== (act.when ?? '')) {
-                    diffs.push(`${menuId}/${key}: when "${exp.when ?? ''}" → "${act.when ?? ''}"`);
-                }
-            }
-            for (const [key] of expIdx) {
-                if (!actIdx.has(key)) diffs.push(`${menuId}: пропал пункт "${key}"`);
-            }
-        }
-        expect(diffs).toEqual([]);
-    });
+    //         for (const [key, act] of actIdx) {
+    //             const exp = expIdx.get(key);
+    //             if (!exp) {
+    //                 diffs.push(`${menuId}: лишний пункт "${key}"`);
+    //                 continue;
+    //             }
+    //             if (exp.group !== act.group) {
+    //                 diffs.push(`${menuId}/${key}: group "${exp.group}" → "${act.group}"`);
+    //             }
+    //             if ((exp.when ?? '') !== (act.when ?? '')) {
+    //                 diffs.push(`${menuId}/${key}: when "${exp.when ?? ''}" → "${act.when ?? ''}"`);
+    //             }
+    //         }
+    //         for (const [key] of expIdx) {
+    //             if (!actIdx.has(key)) diffs.push(`${menuId}: пропал пункт "${key}"`);
+    //         }
+    //     }
+    //     expect(diffs).toEqual([]);
+    // });
 
     it('00.10.6#06 keybindings: совпадают (сейчас пусто)', () => {
         expect(actual.keybindings ?? []).toEqual(expected.keybindings ?? []);

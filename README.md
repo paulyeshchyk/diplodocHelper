@@ -66,7 +66,7 @@ code --install-extension diplodochelper-0.7.0.vsix
 
 | Where it works | Name                                                                                                                                           | Stage             |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| Sections       | [Create section (`diplodoc-helper.createSection`)](#1-create-section-diplodoc-helpercreatesection)                                             | Editing           |
+| Sections       | [Create section (`diplodoc-helper.section.create`)](#1-create-section-diplodoc-helpercreatesection)                                            | Editing           |
 |                | [Delete section (`diplodoc-helper.deleteSection`)](#2-delete-section-diplodoc-helperdeletesection))                                            | Editing           |
 |                | [Rename section and change type (`diplodoc-helper.renameSection`)](#3-rename-section-and-change-type-diplodoc-helperrenamesection)             | Editing           |
 |                | [Move section (`diplodoc-helper.moveSection`)](#4-move-section-diplodoc-helpermovesection)                                                     | Editing           |
@@ -84,7 +84,7 @@ code --install-extension diplodochelper-0.7.0.vsix
 
 ## Diplodoc Helper extension commands
 
-### 1. Create section (`diplodoc-helper.createSection`)
+### 1. Create section (`diplodoc-helper.section.create`)
 
 **Without the extension**
 

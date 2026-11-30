@@ -1,7 +1,7 @@
 // src/contrib/config/menus.test.ts
 
 import { describe, expect, it } from '@jest/globals';
-import { COMMANDS } from '../commands.ts';
+import { COMMANDS } from './commands.ts';
 import { SUBMENU } from './constants.ts';
 import { MENUS } from './menus.ts';
 

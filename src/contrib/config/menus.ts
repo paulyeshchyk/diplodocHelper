@@ -57,7 +57,7 @@ export const MENUS: ReadonlyArray<MenuSpec> = [
         items: [
             // ─── zone '' : операции с секциями ───
             {
-                command: 'diplodoc-helper.createSection',
+                command: 'diplodoc-helper.section.create',
                 when: WHEN.EXPLORER_IS_FOLDER,
                 group: buildGroup({
                     order: GROUP_ORDER.SECTION,

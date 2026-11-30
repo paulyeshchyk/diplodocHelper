@@ -1,32 +1,37 @@
-// diplodoc-helper.breadCrumb.Generate.js
-
-const { nls_ts, translate } = require('../nls_ts.js');
-const { runGeneration } = require('../plugins/breadcrumb/breadcrumb');
-const path = require('path');
+'use strict';
 const vscode = require('vscode');
-
-const BuildFolderName = 'build';
+const path = require('path');
+const { nls_ts, translate } = require('../nls_ts.js');
+const { breadcrumbModule } = require('../plugins/breadcrumb/breadcrumb.module.ts');
 
 async function ux_breadcrumbs_generate() {
     const workspaceFolders = vscode.workspace.workspaceFolders;
-    if (!workspaceFolders) return;
-    const projectRoot = workspaceFolders[0].uri.fsPath;
-    const BUILD_ROOT = path.join(projectRoot, '..', BuildFolderName).replace(/\\/g, '/');
+    if (!workspaceFolders) {
+        vscode.window.showWarningMessage(translate(nls_ts.plugin.breadcrumb.generate.error.foldernotfound, 'Нет открытой папки'));
+        return;
+    }
 
-    const results = runGeneration(BUILD_ROOT);
+    try {
+        const impl = await breadcrumbModule.load();
+        // breadcrumbModule ожидает buildDir. Вычисляем его относительно корня воркспейса.
+        const projectRoot = workspaceFolders[0].uri.fsPath;
+        const buildDir = path.join(projectRoot, '..', 'build').replace(/\\/g, '/');
 
-    if (results.success.length > 0) {
+        await impl.run({
+            projectRoot,
+            buildDir,
+            uiMode: 'vscode',
+        });
+
         vscode.window.showInformationMessage(
-            translate(nls_ts.plugin.breadcrumb.generate.info.success, results.success.join(', '))
+            translate(nls_ts.plugin.breadcrumb.generate.info.success, 'build')
         );
-    } else {
+    } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
         vscode.window.showErrorMessage(
-            translate(nls_ts.plugin.breadcrumb.generate.error.foldernotfound, results.failed.join(', ')),
-            {
-                modal: true,
-                detail: translate(translate(nls_ts.plugin.breadcrumb.generate.error.detail)),
-            }
+            translate(nls_ts.plugin.breadcrumb.generate.error.foldernotfound, msg)
         );
     }
 }
-module.exports = { ux_breadcrumbs_generate, runGeneration };
+
+module.exports = { ux_breadcrumbs_generate };

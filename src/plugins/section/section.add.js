@@ -1,0 +1,120 @@
+// src/plugins/section/section.add.js
+
+// @ts-nocheck
+
+'use strict';
+
+const { nls_ts, translate } = require('../../nls_ts.js');
+const { calculateNextIndex } = require('../reindexer/reindexer.md.js');
+const { FrontMatterSectionTypesIndexed2 } = require('../model/frontmatter.model.js');
+const { composeFullTitle } = require('../utils/frontmatter.section.title.js');
+const {
+    ShowSectionNameSelector,
+    ShowSectionTypeSelector,
+    promptSectionIndex,
+} = require('../../commands/vscode.prompts.js');
+const { isDiplodocSection, isLanguageRoot } = require('../utils/path.directory.js');
+const { createSectionFolder } = require('../utils/diplodoc.flow.js');
+const {
+    IndexYamlFileCreate,
+    TocYamlFileCreate,
+    IndexMdFileCreate,
+    TocYamlEntryPatchItems,
+} = require('../utils/yaml.base.js');
+const { resolveModuleUi } = require('../utils/module-ui.js');
+
+/**
+ * Создание раздела.
+ * @param {Record<string, unknown>} opts
+ * @param {{ fsPath: string }} [opts.uri]
+ * @param {'console'|'vscode'|'both'} [opts.uiMode]
+ * @param {{ info?: (m: string) => void, warn?: (m: string) => void }} [opts.ui]
+ */
+async function run(opts) {
+    const options = opts || {};
+    const ui = resolveModuleUi(options);
+    const uri = options.uri;
+
+    if (!uri || !uri.fsPath) {
+        throw new Error('section.add: uri is required');
+    }
+
+    const targetDir = uri.fsPath;
+
+    if (!isDiplodocSection(targetDir) && !isLanguageRoot(targetDir)) {
+        throw new Error(translate(nls_ts.plugin.section.create.error.incorrectSection));
+    }
+
+    const sectionType = await ShowSectionTypeSelector();
+    if (!sectionType) {
+        return;
+    }
+
+    const userSectionName = await ShowSectionNameSelector();
+    if (!userSectionName) {
+        return;
+    }
+
+    const hasIndex = FrontMatterSectionTypesIndexed2.includes(sectionType.name);
+    const sectionIndexCalculated = calculateNextIndex(targetDir);
+    const sectionIndex = hasIndex ? await promptSectionIndex(sectionIndexCalculated) : '';
+
+    /** @import {CreateFolderResult} from '../utils/path.directory.js' */
+    /** @type {CreateFolderResult?} */
+    const folderResult = createSectionFolder(
+        targetDir,
+        sectionType,
+        userSectionName,
+        sectionIndex,
+        (message) => {
+            throw new Error(message);
+        }
+    );
+    if (!folderResult) {
+        return;
+    }
+
+    const fullTitle = composeFullTitle(sectionIndex, sectionType, userSectionName);
+
+    try {
+        IndexMdFileCreate(
+            folderResult.folderPath,
+            userSectionName,
+            sectionType.name,
+            sectionType.value,
+            sectionIndex
+        );
+
+        IndexYamlFileCreate(
+            folderResult.folderPath,
+            userSectionName,
+            sectionType.name,
+            sectionType.value,
+            sectionIndex
+        );
+
+        TocYamlFileCreate(
+            folderResult.folderPath,
+            userSectionName,
+            sectionType.value,
+            sectionIndex
+        );
+
+        TocYamlEntryPatchItems(
+            targetDir,
+            fullTitle,
+            sectionType.value,
+            folderResult.folderName,
+            sectionIndex
+        );
+
+        ui.info(
+            translate(nls_ts.plugin.section.create.info.success, fullTitle, sectionType.label)
+        );
+    } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        throw new Error(translate(nls_ts.plugin.section.create.error.critical, msg));
+    }
+}
+
+module.exports = { run };

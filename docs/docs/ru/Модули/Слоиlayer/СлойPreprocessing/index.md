@@ -26,7 +26,7 @@ pureTitle: Слой. Pre-processing
 
 ## Когда включается
 
-- **VS Code** — отдельные команды: `diplodoc-helper.createSection`, `reindexDirectories`, `context.Update`, `abbr.Add` и т.д.
+- **VS Code** — отдельные команды: `diplodoc-helper.section.create`, `reindexDirectories`, `context.Update`, `abbr.Add` и т.д.
 - **CLI** — фаза `pre` в `docs-build.js`: `reindexFigures`, `reindexFootnotes`, `helpMap`, `contexts`, `helptags`, `abbrs`, `terms`, `gosts`, `createFigureContent`, `roadmap`.
 
 ## Состав

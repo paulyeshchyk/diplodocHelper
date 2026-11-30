@@ -66,7 +66,7 @@ code --install-extension diplodochelper-0.7.0.vsix
 
 | Применяемость  | Наименование                                                                                                                                                       | Этап                   |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
-| Разделы        | [Создание раздела (`diplodoc-helper.createSection`)](#1-создание-раздела-diplodoc-helpercreatesection)                                                             | Редактирование         |
+| Разделы        | [Создание раздела (`diplodoc-helper.section.create`)](#1-создание-раздела-diplodoc-helpercreatesection)                                                            | Редактирование         |
 |                | [Удаление раздела (`diplodoc-helper.deleteSection`)](#2-удаление-раздела-diplodoc-helperdeletesection))                                                            | Редактирование         |
 |                | [Переименование раздела и смена типа (`diplodoc-helper.renameSection`)](#3-переименование-раздела-и-смена-типа-diplodoc-helperrenamesection)                       | Редактирование         |
 |                | [Перемещение раздела (`diplodoc-helper.moveSection`)](#4-перемещение-раздела-diplodoc-helpermoveSection)                                                           | Редактирование         |
@@ -84,7 +84,7 @@ code --install-extension diplodochelper-0.7.0.vsix
 
 ## Команды расширения Diplodoc Helper
 
-### 1. Создание раздела (`diplodoc-helper.createSection`)
+### 1. Создание раздела (`diplodoc-helper.section.create`)
 
 **Без расширения**
 

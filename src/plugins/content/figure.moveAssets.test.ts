@@ -19,12 +19,10 @@ function walkFiles(dir: string, ext: string): string[] {
 }
 
 let mockProjectRoot = '';
-
-jest.mock('./diplodoc-helper.files', () => ({
+jest.mock('../../commands/diplodoc-helper.files', () => ({
   findFiles: async (root: string, ext: string) => walkFiles(root, ext),
 }));
-
-jest.mock('../plugins/utils/path.directory.js', () => ({
+jest.mock('../utils/path.directory.js', () => ({
   getLanguageRoot: () => mockProjectRoot,
 }));
 
@@ -39,7 +37,7 @@ const {
   rollbackDuplicatedAssets,
   adaptFragmentWithRemap,
   computeInDocumentRemapEdits,
-} = require('./diplodoc-helper.content.figure.moveAssets');
+} = require('./figure.moveAssets');
 
 describe('diplodoc-helper.content.figure.moveAssets', () => {
   let tmpDir: string;

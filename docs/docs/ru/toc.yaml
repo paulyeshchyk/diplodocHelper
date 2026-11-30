@@ -65,3 +65,18 @@ items:
     include:
       path: Contributing/toc.yaml
       mode: link
+  - name: Миграции
+    href: Миграции/index.md
+    include:
+      path: Миграции/toc.yaml
+      mode: link
+  - name: Single source of truth
+    href: Singlesourceoftruth/index.md
+    include:
+      path: Singlesourceoftruth/toc.yaml
+      mode: link
+  - name: Extension-To-Extension
+    href: ExtensionToExtension/index.md
+    include:
+      path: ExtensionToExtension/toc.yaml
+      mode: link

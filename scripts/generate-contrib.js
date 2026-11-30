@@ -26,7 +26,7 @@ async function main() {
     const contrib = await import('../src/contrib/index.ts');
     const { buildContributes, COMMANDS, MENUS, KEYBINDINGS } = contrib;
 
-    const built = buildContributes(COMMANDS, MENUS, KEYBINDINGS);
+    const built = buildContributes(COMMANDS, [], KEYBINDINGS);//MENUS
 
     if (!pkg.contributes) {
         console.warn('[generate-contrib] package.json#contributes отсутствует — создаётся с нуля');

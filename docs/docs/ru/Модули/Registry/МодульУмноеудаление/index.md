@@ -177,7 +177,7 @@ CLI-команды нет. Модуль — только VS Code.
 
 | Команда в `menus`                  | Показывается на                      | Что делает        |
 | ---------------------------------- | ------------------------------------ | ----------------- |
-| `diplodoc-helper.createSection`    | Папки                                | `section.Create`  |
+| `diplodoc-helper.section.create`   | Папки                                | `section.Create`  |
 | **`diplodoc-helper.smart.delete`** | Папки, `.md`, `.png`, `.jpg`, `.svg` | **Маршрутизация** |
 | `diplodoc-helper.renameSection`    | Папки                                | `section.Rename`  |
 | `diplodoc-helper.moveSection`      | Папки                                | `section.Move`    |
