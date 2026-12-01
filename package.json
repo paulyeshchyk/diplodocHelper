@@ -48,6 +48,13 @@
         "configuration": {
             "title": "Diplodoc Helper",
             "properties": {
+                "diplodoc-helper.version": {
+                    "order": 0,
+                    "type": "string",
+                    "default": "",
+                    "editPresentation": "singlelineText",
+                    "description": "Текущая версия установленного расширения (информационное поле)."
+                },
                 "diplodoc-helper.docsFolderName": {
                     "type": "string",
                     "default": "docs",

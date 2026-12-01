@@ -13,6 +13,7 @@ const { AbbrHighlighter } = require('./commands/vscode.abbr.Highlighter');
 const { TermCodeActionProvider } = require('./commands/vscode.term.CodeActionProvider');
 const { TermHighlighter } = require('./commands/vscode.term.Highlighter');
 const { LinkCollapseDecorator } = require('./plugins/linkFolding/link.collapse.decorator.js');
+const { MarkdownFormatDecorator } = require('./plugins/mdFolding/markdown.format.decorator.js');
 
 /** @type {ContextManager | null} */
 let contextManager = null;
@@ -23,12 +24,27 @@ let contextManager = null;
 function activateFolding(context) {
 
 
+    const version = context.extension.packageJSON.version;
+    const config = vscode.workspace.getConfiguration('diplodoc-helper');
+
+    if (config.get('version') !== version) {
+        config.update('version', version, vscode.ConfigurationTarget.Global);
+    }
+
+
     context.subscriptions.push(
         vscode.workspace.onDidChangeConfiguration((event) => {
+            if (event.affectsConfiguration('diplodoc-helper.version')) {
+                const config = vscode.workspace.getConfiguration('diplodoc-helper');
+                if (config.get('version') !== version) {
+                    config.update('version', version, vscode.ConfigurationTarget.Global);
+                }
+            }
+
             if (
-                event.affectsConfiguration('diplodocHelper.collapseLinkUrls') ||
-                event.affectsConfiguration('diplodocHelper.collapseLinkMinLength') ||
-                event.affectsConfiguration('diplodocHelper.collapseFigcaptionAttrs')
+                event.affectsConfiguration('diplodoc-helper.collapseLinkUrls') ||
+                event.affectsConfiguration('diplodoc-helper.collapseLinkMinLength') ||
+                event.affectsConfiguration('diplodoc-helper.collapseFigcaptionAttrs')
             ) {
                 triggerUpdateDecorations();
             }
@@ -37,6 +53,9 @@ function activateFolding(context) {
 
     const linkDecorator = new LinkCollapseDecorator();
     context.subscriptions.push(linkDecorator);
+
+    const formatDecorator = new MarkdownFormatDecorator();
+    context.subscriptions.push(formatDecorator);
 
     /**
      * @type {string | number | NodeJS.Timeout | undefined}
@@ -51,9 +70,11 @@ function activateFolding(context) {
         if (throttle) {
             timeout = setTimeout(() => {
                 linkDecorator.updateDecorations(vscode.window.activeTextEditor);
+                formatDecorator.updateDecorations(vscode.window.activeTextEditor);
             }, 150);
         } else {
             linkDecorator.updateDecorations(vscode.window.activeTextEditor);
+            formatDecorator.updateDecorations(vscode.window.activeTextEditor);
         }
     }
 
