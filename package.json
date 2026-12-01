@@ -2,7 +2,7 @@
     "name": "diplodochelper",
     "displayName": "%displayName%",
     "description": "%description%",
-    "version": "2.0.5",
+    "version": "2.0.7",
     "repository": {
         "url": "https://github.com/paulyeshchyk/diplodocHelper"
     },
@@ -48,6 +48,16 @@
         "configuration": {
             "title": "Diplodoc Helper",
             "properties": {
+                "diplodoc-helper.enableFormatDecoration": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Включить WYSIWYG-декоратор для Markdown форматирования (жирный, курсив, kbd)"
+                },
+                "diplodoc-helper.enableTableDecoration": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Включить подсветку Markdown-таблиц при курсоре вне их"
+                },
                 "diplodoc-helper.version": {
                     "order": 0,
                     "type": "string",

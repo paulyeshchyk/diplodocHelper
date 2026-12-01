@@ -231,58 +231,83 @@ class MarkdownFormatDecorator {
     italicRanges,
     kbdRanges
   ) {
-    // Используем [\s\S] для поддержки многострочного контента
-    const htmlRe = /<(b|i|kbd)>([\s\S]*?)<\/\1>/gi;
+    const tagRe = /<\/?(b|i|kbd)>/gi;
+    /** @type {Array<{ tag: string, openStart: number, openEnd: number }>} */
+    const stack = [];
     let m;
 
-    while ((m = htmlRe.exec(text)) !== null) {
+    while ((m = tagRe.exec(text)) !== null) {
       const matchEnd = m.index + m[0].length;
       if (this.isInsideCode(m.index, matchEnd, excludedSpans)) continue;
 
+      const isClosing = m[0].startsWith('</');
       const tag = m[1].toLowerCase();
-      const openTag = m[0].substring(0, m[0].indexOf('>') + 1);
-      const closeTag = `</${tag}>`;
 
-      const fullRange = new vscode.Range(
-        document.positionAt(m.index),
-        document.positionAt(matchEnd)
-      );
+      if (!isClosing) {
+        stack.push({ tag, openStart: m.index, openEnd: matchEnd });
+      } else {
+        // Ищем ближайший открывающий тег того же типа в стеке
+        let openIdx = -1;
+        for (let i = stack.length - 1; i >= 0; i--) {
+          if (stack[i].tag === tag) {
+            openIdx = i;
+            break;
+          }
+        }
+        if (openIdx === -1) continue;
 
-      // Если курсор внутри блока — не скрываем теги и не применяем стили (plain text)
-      if (this.isCursorInside(fullRange, selections)) continue;
+        const openItem = stack[openIdx];
+        stack.splice(openIdx, 1);
 
-      const openTagStart = m.index;
-      const openTagEnd = m.index + openTag.length;
-      const openTagRange = new vscode.Range(
-        document.positionAt(openTagStart),
-        document.positionAt(openTagEnd)
-      );
+        const fullRange = new vscode.Range(
+          document.positionAt(openItem.openStart),
+          document.positionAt(matchEnd)
+        );
 
-      const closeTagStart = matchEnd - closeTag.length;
-      const closeTagEnd = matchEnd;
-      const closeTagRange = new vscode.Range(
-        document.positionAt(closeTagStart),
-        document.positionAt(closeTagEnd)
-      );
+        // Если курсор внутри блока — не скрываем теги и не применяем стили
+        if (this.isCursorInside(fullRange, selections)) continue;
 
-      // Скрываем оба тега
-      hideRanges.push(openTagRange);
-      hideRanges.push(closeTagRange);
+        hideRanges.push(
+          new vscode.Range(
+            document.positionAt(openItem.openStart),
+            document.positionAt(openItem.openEnd)
+          ),
+          new vscode.Range(
+            document.positionAt(m.index),
+            document.positionAt(matchEnd)
+          )
+        );
 
-      // Применяем стиль к содержимому
-      const contentStart = openTagEnd;
-      const contentEnd = closeTagStart;
-      const contentRange = new vscode.Range(
-        document.positionAt(contentStart),
-        document.positionAt(contentEnd)
-      );
+        const contentRange = new vscode.Range(
+          document.positionAt(openItem.openEnd),
+          document.positionAt(m.index)
+        );
 
-      if (tag === 'b') {
-        boldRanges.push(contentRange);
-      } else if (tag === 'i') {
-        italicRanges.push(contentRange);
-      } else if (tag === 'kbd') {
-        kbdRanges.push(contentRange);
+        if (tag === 'b') {
+          boldRanges.push(contentRange);
+        } else if (tag === 'i') {
+          italicRanges.push(contentRange);
+        } else if (tag === 'kbd') {
+          kbdRanges.push(contentRange);
+        }
+      }
+    }
+  }
+
+  /**
+   * Находит пересечения между boldRanges и italicRanges,
+   * чтобы вложенные <i>...<b>...</b>...</i> и **..._..._...** становились boldItalic
+   * @param {any} boldRanges
+   * @param {any} italicRanges
+   * @param {any[]} boldItalicRanges
+   */
+  mergeBoldAndItalic(boldRanges, italicRanges, boldItalicRanges) {
+    for (const bRange of boldRanges) {
+      for (const iRange of italicRanges) {
+        const inter = bRange.intersection(iRange);
+        if (inter && !inter.isEmpty) {
+          boldItalicRanges.push(inter);
+        }
       }
     }
   }

@@ -14,6 +14,7 @@ const { TermCodeActionProvider } = require('./commands/vscode.term.CodeActionPro
 const { TermHighlighter } = require('./commands/vscode.term.Highlighter');
 const { LinkCollapseDecorator } = require('./plugins/linkFolding/link.collapse.decorator.js');
 const { MarkdownFormatDecorator } = require('./plugins/mdFolding/markdown.format.decorator.js');
+const { MarkdownTableDecorator } = require('./plugins/mdFolding/markdown.table.decorator.js');
 
 /** @type {ContextManager | null} */
 let contextManager = null;
@@ -57,6 +58,9 @@ function activateFolding(context) {
     const formatDecorator = new MarkdownFormatDecorator();
     context.subscriptions.push(formatDecorator);
 
+    const tableDecorator = new MarkdownTableDecorator();
+    context.subscriptions.push(tableDecorator);
+
     /**
      * @type {string | number | NodeJS.Timeout | undefined}
      */
@@ -71,10 +75,12 @@ function activateFolding(context) {
             timeout = setTimeout(() => {
                 linkDecorator.updateDecorations(vscode.window.activeTextEditor);
                 formatDecorator.updateDecorations(vscode.window.activeTextEditor);
+                tableDecorator.updateDecorations(vscode.window.activeTextEditor);
             }, 150);
         } else {
             linkDecorator.updateDecorations(vscode.window.activeTextEditor);
             formatDecorator.updateDecorations(vscode.window.activeTextEditor);
+            tableDecorator.updateDecorations(vscode.window.activeTextEditor);
         }
     }
 
