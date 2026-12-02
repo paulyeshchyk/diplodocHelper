@@ -274,5 +274,7 @@
   "submenu.lint": "Lint & Check",
   "submenu.other": "Other",
   "submenu.reindexier": "Reindexing",
-  "submenu.terms": "Terms"
+  "submenu.terms": "Terms",
+  "command.note.add": "command.note.add",
+  "command.md.note.add": "command.md.note.add"
 }

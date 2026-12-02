@@ -238,4 +238,11 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
         titleKey: 'command.md.format',
         handler: lazy(() => require('../../commands/diplodoc-helper.md.format.js').ux_md_format_selection),
     },
+
+    // --- diplodoc-helper.note.add ---
+    {
+        id: 'diplodoc-helper.note.add',
+        titleKey: 'command.md.note.add',
+        handler: lazy(() => require('../../commands/diplodoc-helper.md.note.js').ux_md_note_add),
+    },
 ];

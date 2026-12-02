@@ -274,5 +274,7 @@
   "submenu.lint": "Очистка и проверки",
   "submenu.other": "Прочее",
   "submenu.reindexier": "Индексация",
-  "submenu.terms": "Термины"
+  "submenu.terms": "Термины",
+  "command.note.add": "command.note.add",
+  "command.md.note.add": "command.md.note.add"
 }

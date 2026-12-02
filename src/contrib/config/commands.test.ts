@@ -85,6 +85,7 @@ describe('COMMANDS frozen snapshot (ids)', () => {
             'diplodoc-helper.link.addAnchor',
             'diplodoc-helper.moveContent',
             'diplodoc-helper.moveSection',
+            'diplodoc-helper.note.add',
             'diplodoc-helper.pasteImageFromClipboard',
             'diplodoc-helper.pasteImageFromList',
             'diplodoc-helper.pasteLink',
