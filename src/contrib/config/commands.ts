@@ -1,6 +1,6 @@
 import { lazy, lazyVscode } from '../commands.loader.ts';
-import { CONFIG_KEY } from './constants.ts';
 import type { CommandSpec } from '../types.ts';
+import { CONFIG_KEY } from './constants.ts';
 
 
 export const COMMANDS: ReadonlyArray<CommandSpec> = [
@@ -221,7 +221,7 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
     // --- yaml.format (новая, из волны 0.8) ---
     {
         id: 'diplodoc-helper.yaml.format',
-        titleKey: 'command.md.format',
+        titleKey: 'command.yaml.format',
         handler: lazy(() => require('../../commands/diplodoc-helper.yaml.format.js').ux_yaml_format_selection),
     },
 
@@ -230,5 +230,12 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
         id: 'diplodoc-helper.handleTableSize',
         titleKey: 'command.md.handleTableSize',
         handler: lazy(() => require('../../plugins/tableSizeHandler/table.size.handler.js').handleTableEditCommand),
+    },
+
+    // --- diplodoc-helper.md.format ---
+    {
+        id: 'diplodoc-helper.md.format',
+        titleKey: 'command.md.format',
+        handler: lazy(() => require('../../commands/diplodoc-helper.md.format.js').ux_md_format_selection),
     },
 ];

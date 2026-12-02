@@ -22,6 +22,7 @@
   "command.md.footnote.add": "[DiplodocHelper] Add footnote",
   "command.md.footnote.reindex": "[DiplodocHelper] Reindex footnotes",
   "command.md.format": "[DiplodocHelper] Format selection (B/I/M)",
+  "command.yaml.format": "[DiplodocHelper] Format selection (B/I/M)",
   "command.md.gost.add": "[DiplodocHelper] Add Standard",
   "command.md.gost.addOrInsert": "[DiplodocHelper] Standard: Insert from list / Create",
   "command.md.handleTableSize": "[DiplodocHelper] Table management",

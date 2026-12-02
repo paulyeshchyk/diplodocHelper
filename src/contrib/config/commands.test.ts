@@ -43,7 +43,7 @@ describe('COMMANDS — структура', () => {
     it('00.10.3#06 yaml.format зарегистрирован', () => {
         const spec = COMMANDS.find(c => c.id === 'diplodoc-helper.yaml.format');
         expect(spec).toBeDefined();
-        expect(spec!.titleKey).toBe('command.md.format');
+        expect(spec!.titleKey).toBe('command.yaml.format');
     });
 
     it('00.10.3#07 никаких дублей id vs titleKey (кроме обоснованных)', () => {
@@ -98,6 +98,7 @@ describe('COMMANDS frozen snapshot (ids)', () => {
             'diplodoc-helper.wipeEmptyDirectories',
             'diplodoc-helper.yaml.format',
             'diplodoc-helper.handleTableSize',
+            'diplodoc-helper.md.format',
         ].sort());
     });
 });

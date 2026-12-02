@@ -1,3 +1,5 @@
+// src/plugins/yaml/yaml.format.module.ts
+
 // @ts-nocheck
 
 import type { ModuleDef } from '../cli/types.ts';

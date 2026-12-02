@@ -22,6 +22,7 @@
   "command.md.footnote.add": "[DiplodocHelper] Добавить сноску",
   "command.md.footnote.reindex": "[DiplodocHelper] Переиндексировать сноски",
   "command.md.format": "[DiplodocHelper] Форматировать выделение (Ж/К/М)",
+  "command.yaml.format": "[DiplodocHelper]  Форматировать выделение (Ж/К/М)",
   "command.md.gost.add": "[DiplodocHelper] Добавить ГОСТ",
   "command.md.gost.addOrInsert": "[DiplodocHelper] ГОСТ: Вставить из списка / Создать",
   "command.md.handleTableSize": "[DiplodocHelper] Управление таблицей",

@@ -1,3 +1,5 @@
+// src/plugins/cli/types.ts
+
 /**
  * Контракты CLI: ModuleDef (метаданные модуля), PipelineConfig
  * (пользовательский конфиг), общие опции.
