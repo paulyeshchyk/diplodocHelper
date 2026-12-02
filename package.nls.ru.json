@@ -24,6 +24,7 @@
   "command.md.format": "[DiplodocHelper] Форматировать выделение (Ж/К/М)",
   "command.md.gost.add": "[DiplodocHelper] Добавить ГОСТ",
   "command.md.gost.addOrInsert": "[DiplodocHelper] ГОСТ: Вставить из списка / Создать",
+  "command.md.handleTableSize": "[DiplodocHelper] Управление таблицей",
   "command.md.helptag.delete": "[DiplodocHelper] Удалить",
   "command.md.helptag.update": "[DiplodocHelper] Добавить / Обновить",
   "command.md.image.paste": "[DiplodocHelper] Вставить рисунок из буфера обмена",

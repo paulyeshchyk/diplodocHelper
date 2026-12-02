@@ -84,7 +84,7 @@ describe('MENUS frozen snapshot (счётчики)', () => {
             'editor/context': 1,
             'explorer/context': 1,
             'diplodoc.explorer.context.menu': 9,
-            'diplodoc.editor.context.menu': 10,
+            'diplodoc.editor.context.menu': 11,
             'diplodoc.context.explorer.context.menu': 3,
             'diplodoc.helptag.explorer.context.menu': 3,
             'diplodoc.lint.explorer.context.menu': 2,

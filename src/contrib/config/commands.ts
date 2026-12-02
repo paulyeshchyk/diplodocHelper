@@ -224,4 +224,11 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
         titleKey: 'command.md.format',
         handler: lazy(() => require('../../commands/diplodoc-helper.yaml.format.js').ux_yaml_format_selection),
     },
+
+    // --- handle.table.size ---
+    {
+        id: 'diplodoc-helper.handleTableSize',
+        titleKey: 'command.md.handleTableSize',
+        handler: lazy(() => require('../../plugins/tableSizeHandler/table.size.handler.js').handleTableEditCommand),
+    },
 ];

@@ -2,7 +2,7 @@
     "name": "diplodochelper",
     "displayName": "%displayName%",
     "description": "%description%",
-    "version": "2.0.7",
+    "version": "2.0.8",
     "repository": {
         "url": "https://github.com/paulyeshchyk/diplodocHelper"
     },
@@ -271,6 +271,10 @@
             {
                 "command": "diplodoc-helper.yaml.format",
                 "title": "%command.md.format%"
+            },
+            {
+                "command": "diplodoc-helper.handleTableSize",
+                "title": "%command.md.handleTableSize%"
             }
         ],
         "submenus": [],

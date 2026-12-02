@@ -55,6 +55,7 @@ export const MENUS: ReadonlyArray<MenuSpec> = [
         id: SUBMENU.EXPLORER,
         label: '%submenu.diplodoc%',
         items: [
+
             // ─── zone '' : операции с секциями ───
             {
                 command: 'diplodoc-helper.section.create',
@@ -161,6 +162,16 @@ export const MENUS: ReadonlyArray<MenuSpec> = [
         id: SUBMENU.EDITOR,
         label: '%submenu.diplodoc%',
         items: [
+            {
+                command: 'diplodoc-helper.handleTableSize',
+                when: WHEN.EDITOR_TEXT_FOCUS_AND_EXTNAME_MD_AND_HAS_SELECTION,
+                group: buildGroup({
+                    order: GROUP_ORDER.MDTABLE,
+                    group: GROUP.DIPLODOC_SECTION,
+                    itemOrder: 1,
+                })
+            },
+
             {
                 command: 'diplodoc-helper.moveContent',
                 when: WHEN.EDITOR_TEXT_FOCUS_AND_EXTNAME_MD_AND_HAS_SELECTION,

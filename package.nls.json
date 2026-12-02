@@ -24,6 +24,7 @@
   "command.md.format": "[DiplodocHelper] Format selection (B/I/M)",
   "command.md.gost.add": "[DiplodocHelper] Add Standard",
   "command.md.gost.addOrInsert": "[DiplodocHelper] Standard: Insert from list / Create",
+  "command.md.handleTableSize": "[DiplodocHelper] Table management",
   "command.md.helptag.delete": "[DiplodocHelper] Delete",
   "command.md.helptag.update": "[DiplodocHelper] Add / Update",
   "command.md.image.paste": "[DiplodocHelper] Paste image from clipboard",

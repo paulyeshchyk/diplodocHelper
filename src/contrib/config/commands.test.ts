@@ -97,6 +97,7 @@ describe('COMMANDS frozen snapshot (ids)', () => {
             'diplodoc-helper.term.Add',
             'diplodoc-helper.wipeEmptyDirectories',
             'diplodoc-helper.yaml.format',
+            'diplodoc-helper.handleTableSize',
         ].sort());
     });
 });

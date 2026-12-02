@@ -41,7 +41,7 @@ function isInsideCode(start, end, excludedSpans) {
  */
 function getCellVisualWidth(cellText, activeDecorators) {
   const trimmed = cellText.trim();
-  if (!trimmed) return 0;
+  if (!trimmed) return 2; // пустая ячейка занимает 2 пробела: "|  |"
 
   const codeSpans = collectExcludedCodeSpans(trimmed);
   let hiddenCharsCount = 0;

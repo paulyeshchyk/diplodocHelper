@@ -83,6 +83,7 @@ export const GROUP_ORDER = {
     MENU: 9,
     BREADCRUMBS: 10,
     DEBUG: 11,
+    MDTABLE: 12,
     SETTINGS: 99,
 } as const satisfies Record<string, number>;
 

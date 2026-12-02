@@ -298,8 +298,25 @@ class MarkdownTableDecorator {
             return;
           }
 
-          // Обычная ячейка: если она была раздута пробелами форматтера (вариант "после"),
-          // скрываем лишние хвостовые пробелы, оставляя только 1 пробел перед |
+          const isEmptyCell = cell.raw.trim().length === 0;
+
+          if (isEmptyCell) {
+            // Скрываем ВСЕ обычные пробелы внутри пустой ячейки, чтобы Chromium их не схлопывал
+            if (cell.raw.length > 0) {
+              collapseSpaceRanges.push(
+                new vscode.Range(lineNum, cell.startCol, lineNum, cell.endCol)
+              );
+            }
+            // Всю ширину колонки заполняем неразрывными пробелами \u00A0
+            const pad = targetWidth;
+            if (pad > 0) {
+              if (!paddingMap.has(pad)) paddingMap.set(pad, []);
+              paddingMap.get(pad).push(new vscode.Range(lineNum, cell.endCol, lineNum, cell.endCol));
+            }
+            return;
+          }
+
+          // Для непустой ячейки: оставляем по 1 пробелу слева и справа от текста
           const trailingSpacesMatch = cell.raw.match(/\s+$/);
           const trailingSpaces = trailingSpacesMatch ? trailingSpacesMatch[0].length : 0;
           if (trailingSpaces > 1) {
@@ -313,7 +330,6 @@ class MarkdownTableDecorator {
             );
           }
 
-          // Также если перед контентом больше 1 пробела (кроме случая выравнивания по центру/правому краю)
           const leadingSpacesMatch = cell.raw.match(/^\s+/);
           const leadingSpaces = leadingSpacesMatch ? leadingSpacesMatch[0].length : 0;
           if (leadingSpaces > 1) {
