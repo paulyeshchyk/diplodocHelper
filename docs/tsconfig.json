@@ -16,8 +16,8 @@
         ]
     },
     "include": [
-        "src/**/*.js",
-        "src/**/*.ts",
+        "plugins/**/*.js",
+        "plugins/**/*.ts",
         "global.d.ts"
     ],
     "exclude": [

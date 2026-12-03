@@ -12,13 +12,13 @@
     "strictNullChecks": true
   },
   "include": [
-    "src/**/*",
-    "src/extension.js",
+    "plugins/**/*",
+    "plugins/extension.js",
     "global.d.ts"
   ],
   "exclude": [
     "dist",
     "node_modules",
-    "src/plugins/breadcrumb/breadcrumb.template.js"
+    "plugins/breadcrumb/breadcrumb.template.js"
   ]
 }
