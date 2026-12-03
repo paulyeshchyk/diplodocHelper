@@ -50,7 +50,7 @@ function loadAbbrDictionary(langDir, lang) {
                 console.warn(`[abbrs] ${dictPath}: пропущена запись с пустым abbr`, entry);
                 continue;
             }
-            const full = Sanitizer.sanitizeHtml(String(entry.full || '').trim());
+            const full = Sanitizer.stripTags(String(entry.full || '').trim());
             if (!full) {
                 console.warn(`[abbrs] ${dictPath}: пропущена запись без full`, entry);
                 continue;
