@@ -1,4 +1,4 @@
-import * as yaml from 'js-yaml';
+import { load } from 'js-yaml';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { DEFAULT_COMMON } from './config.constants.ts';
@@ -47,7 +47,7 @@ export function loadPipeline(configPath: string | null): ResolvedPipeline {
     if (configPath.endsWith('.json')) {
       raw = JSON.parse(content);
     } else {
-      raw = yaml.load(content);
+      raw = load(content);
     }
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -60,8 +60,10 @@ export function loadPipeline(configPath: string | null): ResolvedPipeline {
 
   const rawCfg = raw as RawPipelineConfig;
 
+  const effectiveLang = rawCfg.lang ?? DEFAULT_PIPELINE.lang;
   const common: CommonOptions = {
     ...DEFAULT_COMMON,
+    lang: effectiveLang,
     ...(rawCfg.common ?? {}),
   };
 

@@ -8,6 +8,7 @@ import { toArgv } from './args.ts';
  * module.ts передаёт всё, legacy берёт что знает.
  */
 export interface ModulePathOptions {
+  projectRoot?: string;
   docsDir?: string;
   generatedDir?: string;
   registryDir?: string;
@@ -25,6 +26,7 @@ const NON_ARGV_KEYS: ReadonlySet<string> = new Set([
   'logLevel',
   'stopOnError',
   'projectRoot',
+  'docsProjectRoot',
   'docsDir',
   'generatedDir',
   'registryDir',
@@ -42,11 +44,12 @@ export function splitModuleOpts(opts: Record<string, unknown>): {
   options: ModulePathOptions;
 } {
   const options: ModulePathOptions = {};
-  for (const k of ['docsDir', 'generatedDir', 'registryDir', 'buildDir', 'outDir'] as const) {
+  for (const k of ['projectRoot', 'docsDir', 'generatedDir', 'registryDir', 'buildDir', 'outDir'] as const) {
     const v = opts[k];
-    if (typeof v === 'string') (options as Record<string, string>)[k] = v;
+    if (typeof v === 'string' && v.trim()) {
+      (options as Record<string, string>)[k] = v;
+    }
   }
-
   const argv = toArgv(opts, NON_ARGV_KEYS);
   return { argv, options };
 }

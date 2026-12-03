@@ -39,7 +39,9 @@ if (!process.env.DOCS_PROJECT_ROOT) {
     let cur = path.resolve(__dirname);
     while (cur && cur !== path.dirname(cur)) {
         if (require('fs').existsSync(path.join(cur, 'package.json'))) {
-            process.env.DOCS_PROJECT_ROOT = path.join(cur, 'docs');
+            //TODO: check this
+            //was: process.env.DOCS_PROJECT_ROOT = path.join(cur, 'docs');
+            process.env.DOCS_PROJECT_ROOT = cur;
             break;
         }
         cur = path.dirname(cur);
