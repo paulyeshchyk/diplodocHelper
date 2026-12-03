@@ -69,6 +69,7 @@ import { fileDeleteModule } from '../file/file.delete.module.ts';
 import { smartDeleteModule } from '../smart/smart.delete.module.ts';
 import { yamlFormatModule } from '../yaml/yaml.format.module.ts';
 import { installScriptsModule } from '../installer/install.scripts.module.ts';
+import { miniTocLevelsModule } from '../miniTocLevels/miniTocLevels.module.ts';
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -155,5 +156,6 @@ export function createRegistry(): CommandRegistry {
   r.register(smartDeleteModule);
   r.register(yamlFormatModule);
   r.register(installScriptsModule);
+  r.register(miniTocLevelsModule);
   return r;
 }
