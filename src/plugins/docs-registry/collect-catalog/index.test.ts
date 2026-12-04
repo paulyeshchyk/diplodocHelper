@@ -37,9 +37,9 @@ afterEach(() => {
     jest.restoreAllMocks();
 });
 
-/** Пишет модуль в `<docsDir>/ru/Модули/<relPath>/index.md`. */
+/** Пишет модуль в `<docsDir>/ru/<relPath>/index.md`. */
 function writeModule(relPath: string, frontmatter: string): void {
-    const full = path.join(docsDir, 'ru', 'Модули', relPath, 'index.md');
+    const full = path.join(docsDir, 'ru', relPath, 'index.md');
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, `---\n${frontmatter}\n---\n\nbody`, 'utf8');
 }
@@ -170,9 +170,9 @@ describe('collect-catalog.runCollectCatalog (integration)', () => {
 
         const catalog = JSON.parse(fs.readFileSync(outPath, 'utf8'));
         const moduleDirs = Object.keys(catalog.modules).sort();
-        expect(moduleDirs).toEqual(['Модули/NotAModule', 'Модули/МодульA', 'Модули/МодульB']);
-        expect(catalog.modules['МодульA'].dir).toBe('Модули/МодульA');
-        expect(catalog.modules['МодульA'].path).toBe('Модули/МодульA/index.md');
+        expect(moduleDirs).toEqual(['NotAModule', 'МодульA', 'МодульB']);
+        expect(catalog.modules['МодульA'].dir).toBe('МодульA');
+        expect(catalog.modules['МодульA'].path).toBe('МодульA/index.md');
     });
 
     it('57.6#22 should write to default output path when --out not provided', async () => {
@@ -190,7 +190,7 @@ describe('collect-catalog.runCollectCatalog (integration)', () => {
 
     it('57.6#23 should throw when docsRoot exists but has no module dirs', async () => {
         writeRegistry(`dimensions:\n  actor:\n    items: {}\n`);
-        fs.mkdirSync(path.join(docsDir, 'ru', 'Модули'), { recursive: true });
+        fs.mkdirSync(path.join(docsDir, 'ru'), { recursive: true });
 
         const outPath = path.join(generatedDir, 'catalog.ru.json');
         await expect(
@@ -297,7 +297,7 @@ describe('collect-catalog.runCollectCatalog — no-prefix project', () => {
 
         const outPath = path.join(generatedDir, 'catalog.ru.json');
         await runCollectCatalog(
-            ['--lang=ru', `--out=${outPath}`],
+            ['--lang=ru', `--out=${outPath}`, '--module-prefix=Модуль'],
             { docsDir, registryDir, generatedDir },
         );
 
@@ -315,7 +315,7 @@ describe('collect-catalog — layout.json integration', () => {
 
         const outPath = path.join(generatedDir, 'catalog.ru.json');
         await runCollectCatalog(
-            ['--lang=ru', `--out=${outPath}`],
+            ['--lang=ru', `--out=${outPath}`, '--module-prefix=Модуль'],
             { docsDir, registryDir, generatedDir },
         );
 
