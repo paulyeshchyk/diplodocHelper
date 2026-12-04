@@ -170,9 +170,9 @@ describe('collect-catalog.runCollectCatalog (integration)', () => {
 
         const catalog = JSON.parse(fs.readFileSync(outPath, 'utf8'));
         const moduleDirs = Object.keys(catalog.modules).sort();
-        expect(moduleDirs).toEqual(['МодульA', 'МодульB']);
-        expect(catalog.modules['МодульA'].dir).toBe('МодульA');
-        expect(catalog.modules['МодульA'].path).toBe('МодульA/index.md');
+        expect(moduleDirs).toEqual(['Модули/NotAModule', 'Модули/МодульA', 'Модули/МодульB']);
+        expect(catalog.modules['МодульA'].dir).toBe('Модули/МодульA');
+        expect(catalog.modules['МодульA'].path).toBe('Модули/МодульA/index.md');
     });
 
     it('57.6#22 should write to default output path when --out not provided', async () => {

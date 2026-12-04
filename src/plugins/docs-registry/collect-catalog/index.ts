@@ -155,7 +155,7 @@ export async function resolveRegistryPath(
             return c;
         } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
-            console.error('[collect-catalog] resolveRegistryPath:' + msg);
+            // console.error('[collect-catalog] resolveRegistryPath:' + msg);
         }
     }
     return candidates[0];
@@ -167,7 +167,7 @@ export async function runCollectCatalog(
 ): Promise<void> {
     const opts = parseArgv(argv);
     if (opts.help) {
-        console.log(HELP);
+        // console.log(HELP);
         return;
     }
 
@@ -211,11 +211,11 @@ export async function runCollectCatalog(
             ? (opts.modulePrefix || undefined)
             : (layout.modulePrefix ?? undefined);
 
-    console.log('=== collect-catalog ===');
-    console.log(`docsRoot: ${docsRoot}`);
-    console.log(`registry: ${registryPath}`);
-    console.log(`out:      ${outPath}`);
-    console.log('');
+    // console.log('=== collect-catalog ===');
+    // console.log(`docsRoot: ${docsRoot}`);
+    // console.log(`registry: ${registryPath}`);
+    // console.log(`out:      ${outPath}`);
+    // console.log('');
 
     try {
         const st = await fs.stat(docsRoot);
@@ -356,9 +356,9 @@ export async function runCollectCatalog(
     }
 
     const prefixLabel = effectivePrefix ? `"${effectivePrefix} *"` : '(all)';
-    console.log(`Найдено папок ${prefixLabel}: ${foundDirs.length}`);
+    // console.log(`Найдено папок ${prefixLabel}: ${foundDirs.length}`);
 
-    console.log(`Распознано модулей: ${Object.keys(modules).length}`);
+    // console.log(`Распознано модулей: ${Object.keys(modules).length}`);
     if (foundDirs.length === 0) {
         const label = effectivePrefix ? `"${effectivePrefix} *"` : '(any)';
         throw new Error(`Ни одной папки ${label} с index.md в ${docsRoot}`);
@@ -406,7 +406,7 @@ export async function runCollectCatalog(
     }
 
     if (opts.probe) {
-        console.log(`\nPROBE: ничего не записано.`);
+        // console.log(`\nPROBE: ничего не записано.`);
         return;
     }
 
@@ -475,24 +475,26 @@ export async function runCollectCatalog(
     for (const [dimName, dim] of Object.entries(registry.dimensions)) {
         const items = Object.keys(dim.items || {});
         const withModules = items.filter(s => (index[dimName][s] || []).length > 0).length;
-        console.log(`  ${dimName}: ${items.length} (с модулями: ${withModules})`);
+        // console.log(`  ${dimName}: ${items.length} (с модулями: ${withModules})`);
     }
-    console.log(`Warnings: ${warnings.length}`);
+    // console.log(`Warnings: ${warnings.length}`);
     if (warnings.length) {
         const toShow = opts.verbose ? warnings : warnings.slice(0, 10);
-        for (const w of toShow) console.log(`  ⚠ ${w}`);
+        for (const w of toShow) {
+            // console.log(`  ⚠ ${w}`);
+        }
         if (!opts.verbose && warnings.length > 10) {
-            console.log(`  … и ещё ${warnings.length - 10}`);
+            // console.log(`  … и ещё ${warnings.length - 10}`);
         }
     }
 
     if (opts.dryRun) {
-        console.log(`\nDRY-RUN: ${outPath} не записан`);
+        // console.log(`\nDRY-RUN: ${outPath} не записан`);
         return;
     }
     await fs.mkdir(path.dirname(outPath), { recursive: true });
     await fs.writeFile(outPath, JSON.stringify(catalog, null, 2) + '\n', 'utf8');
-    console.log(`\n✅ Записан: ${outPath}`);
+    // console.log(`\n✅ Записан: ${outPath}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -506,17 +508,17 @@ function printUnknownError(unknown: UnknownDimSlug[], registryPath: string): voi
         if (!grouped[key]) grouped[key] = { dim: u.dim, slug: u.slug, modules: [] };
         grouped[key].modules.push(u.modDir);
     }
-    console.error(`\n❌ Ошибка валидации каталога: ${unknown.length} неизвестных значений\n`);
+    // console.error(`\n❌ Ошибка валидации каталога: ${unknown.length} неизвестных значений\n`);
     for (const g of Object.values(grouped)) {
-        console.error(`  ${g.dim}: "${g.slug}" — в ${g.modules.length} модул.`);
-        console.error(`    например: ${g.modules[0]}`);
+        // console.error(`  ${g.dim}: "${g.slug}" — в ${g.modules.length} модул.`);
+        // console.error(`    например: ${g.modules[0]}`);
     }
-    console.error(`\n📖 Как исправить:`);
-    console.error(`  1. Откройте ${registryPath}`);
-    console.error(`  2. В dimensions.<dim>.items добавьте недостающие slug-ключи`);
-    console.error(`     с полями dir (путь к папке измерения) и title.`);
-    console.error(`  3. Или исправьте значения в frontmatter модулей на существующие.`);
-    console.error(`\n  Для отладки: --lenient — продолжит с предупреждениями.`);
+    // console.error(`\n📖 Как исправить:`);
+    // console.error(`  1. Откройте ${registryPath}`);
+    // console.error(`  2. В dimensions.<dim>.items добавьте недостающие slug-ключи`);
+    // console.error(`     с полями dir (путь к папке измерения) и title.`);
+    // console.error(`  3. Или исправьте значения в frontmatter модулей на существующие.`);
+    // console.error(`\n  Для отладки: --lenient — продолжит с предупреждениями.`);
 }
 
 function extractPathSlugs(

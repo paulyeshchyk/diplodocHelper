@@ -1,0 +1,438 @@
+[data-feature-map] {
+  font-size: 0.9em;
+  /* ==========================================
+  БРЕНДИРОВАНИЕ (Палитра проекта)
+  Базовые тона — системные серые.
+  Брендированный цвет — только для акцентов состояний.
+  ========================================== */
+
+  /* --- Брендовые акценты --- */
+  --brand-color:     #BF360C;   /* якорь — навигация, ссылки, hover-текст, бордюр, клик-фон */
+  --brand-deep:      #8C2700;   /* тёмнее — резерв */
+  --brand-on-dark:   #FFFFFF;   /* белый текст на брендированном фоне */
+  --brand-on-light:  #212121;   /* тёмный текст на светлом фоне */
+
+  /* --- Системные фоны (нейтральные серые) --- */
+  --sys-bg:          #FAFAFA;   /* фон таблицы */
+  --sys-bg-header:   #ECECEC;   /* фон заголовков (thead и tbody th) */
+  --sys-bg-chip:     #FFFFFF;   /* фон чипов — ЧУТЬ СВЕТЛЕЕ ячейки, без рамки */
+  --sys-bg-dimmed:   #F0F0F0;   /* фон отфильтрованных (dimmed) ячеек */
+  --sys-bg-preview:  #FFF8F5;   /* лёгкий брендовый подтон для preview-add ячейки */
+
+  /* --- Системные рамки --- */
+  --sys-border:      #E0E0E0;   /* рамки ячеек и разделители */
+
+  /* --- Системные тексты --- */
+  --sys-text:        #212121;   /* основной текст */
+  --sys-text-muted:  #757575;   /* приглушённый текст */
+
+  /* --- Служебные --- */
+  --brand-dimmed-border: #CCCCCC;
+  --brand-dimmed-text:   #999999;
+  --highlight-shadow:    rgba(191, 54, 12, 0.35);
+  --hover-shadow:        rgba(0, 0, 0, 0.10);
+
+  /* ==========================================
+  НАСТРОЙКИ ВНЕШНЕГО ВИДА ТАБЛИЦЫ
+  ========================================== */
+  --fm-cell-padding: 1px;
+  --fm-chip-gap: 2px;
+  --fm-first-col-width: 180px;
+}
+
+/* ==========================================
+ПОЛОСЫ ФИЛЬТРОВ (fm-strip)
+Контейнер для фильтров Actor/Capability.
+Горизонтальная полоса с лейблом и чипами-фильтрами.
+========================================== */
+[data-feature-map] .fm-strip {
+  display: flex; gap: 6px; align-items: center;
+  flex-wrap: wrap;
+  padding: 6px 0; margin: 4px 0;
+  border-bottom: 1px solid var(--sys-border);
+}
+
+/* Лейбл полосы (Actor, Capability) — тёмный текст */
+[data-feature-map] .fm-strip-label {
+  font-weight: 600; color: var(--sys-text);
+  padding-right: 8px; flex-shrink: 0; min-width: 80px;
+}
+
+/* Контейнер одного чипа-фильтра + ссылки → */
+[data-feature-map] .fm-strip-item {
+  display: inline-flex; align-items: center; gap: 2px;
+  margin-right: 4px;
+}
+
+/* Ссылка → рядом с чипом-фильтром (открыть страницу) */
+[data-feature-map] .fm-strip-link {
+  font-size: 0.75em; color: var(--brand-color) !important;
+  text-decoration: none !important;
+  padding: 0 3px; line-height: 1;
+  opacity: 0.75;
+}
+[data-feature-map] .fm-strip-link:hover { opacity: 1; }
+
+/* ==========================================
+ЧИПЫ-ФИЛЬТРЫ В ПОЛОСЕ (fm-strip .fm-chip)
+Покой: светлый фон, тёмный текст, серая рамка
+Hover: рамка + текст брендированные, фон не меняется
+is-active (клик): фон брендированный, текст белый
+is-peer (hover на соседний фильтр того же типа): рамка + текст брендированные
+========================================== */
+[data-feature-map] .fm-chip {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: var(--sys-bg-chip);
+  color: var(--sys-text) !important;
+  border: 1px solid var(--sys-border);
+  text-decoration: none !important;
+  font-size: 0.85em; line-height: 1.2;
+  cursor: pointer; white-space: nowrap;
+  font-family: inherit;
+  transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+  text-align: center;
+}
+[data-feature-map] .fm-chip small { opacity: .85; margin-left: 4px; font-size: .9em; }
+
+/* Hover на фильтр в полосе — только рамка и текст брендированные */
+[data-feature-map] .fm-strip .fm-chip:hover {
+  border-color: var(--brand-color) !important;
+  color: var(--brand-color) !important;
+  background: var(--sys-bg-chip) !important;
+}
+
+/* Клик по фильтру (is-active) — фон брендированный, текст белый */
+[data-feature-map] .fm-chip.is-active {
+  background: var(--brand-color) !important;
+  color: var(--brand-on-dark) !important;
+  border-color: var(--brand-color) !important;
+}
+[data-feature-map] .fm-chip.is-active small { opacity: .95; }
+
+/* Hover на соседний фильтр того же типа (is-peer) — рамка + текст брендированные */
+[data-feature-map] .fm-chip.is-peer {
+  border-color: var(--brand-color) !important;
+  color: var(--brand-color) !important;
+  outline: none;
+}
+
+[data-feature-map] .fm-chip.is-dimmed { opacity: .15 !important; }
+
+/* ==========================================
+ТУЛБАР
+Панель со счётчиком модулей и кнопкой "Сбросить все"
+========================================== */
+[data-feature-map] .fm-toolbar {
+  display: flex; align-items: center; gap: 12px;
+  margin: 8px 0; padding: 6px 0;
+  border-top: 1px solid var(--sys-border);
+  border-bottom: 1px solid var(--sys-border);
+}
+
+/* Счётчик "Показано: N модулей" */
+[data-feature-map] .fm-counter {
+  font-size: 0.9em; color: var(--sys-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Кнопка "Сбросить все" */
+[data-feature-map] .fm-reset-all {
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid var(--brand-color); border-radius: 4px;
+  background: var(--sys-bg-chip);
+  color: var(--brand-color);
+  cursor: pointer;
+  font-size: 0.85em; font-family: inherit;
+  transition: all .15s;
+}
+[data-feature-map] .fm-reset-all:hover:not(:disabled) {
+  background: var(--brand-color);
+  color: var(--brand-on-dark);
+}
+[data-feature-map] .fm-reset-all:disabled { opacity: .4; cursor: default; }
+
+/* ==========================================
+СЕТКА (ТАБЛИЦА)
+Основная таблица Feature Map.
+Ячейки: системный фон и тонкие серые рамки.
+========================================== */
+[data-feature-map] .fm-grid {
+  table-layout: fixed;
+  width: 100% !important;
+  max-width: 100% !important;
+  display: table !important;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: .85em;
+  background: var(--sys-bg) !important;
+}
+[data-feature-map] .fm-grid th:first-child,
+[data-feature-map] .fm-grid td:first-child {
+  width: var(--fm-first-col-width);
+}
+
+/* Ячейки таблицы (th и td): системный фон, серые рамки */
+[data-feature-map] .fm-grid th,
+[data-feature-map] .fm-grid td {
+  border: 1px solid var(--sys-border) !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  vertical-align: middle;
+  text-align: center;
+  background: var(--sys-bg) !important;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: background .15s, opacity .15s;
+}
+[data-feature-map] .fm-grid tbody tr {
+  height: var(--fm-row-height, 100px);
+}
+
+/* ==========================================
+ЗАГОЛОВКИ ТАБЛИЦЫ (thead th и tbody th)
+Покой: фон #ECECEC (темнее чипов), тёмный текст
+Hover: только текст брендированный, фон не меняется
+is-active (клик/фильтр включён): фон брендированный, текст белый
+========================================== */
+[data-feature-map] .fm-grid thead th,
+[data-feature-map] .fm-grid tbody th {
+  background: var(--sys-bg-header) !important;
+  color: var(--sys-text) !important;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+[data-feature-map] .fm-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 44px;
+}
+
+/* ==========================================
+КОНТЕНТ ЯЧЕЙКИ (fm-cell-content)
+Grid-контейнер для чипов модулей внутри ячейки.
+Вертикальный padding убран — чипы "прилипают" к границам ячейки.
+========================================== */
+[data-feature-map] .fm-cell-content {
+  display: grid;
+  grid-template-columns: repeat(var(--fm-cell-cols, 1), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  padding: 0 var(--fm-cell-padding);  /* только горизонтальный padding */
+  gap: var(--fm-chip-gap);
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Пустая ячейка (нет чипов) — отображаем прочерк */
+[data-feature-map] .fm-grid td.is-empty .fm-cell-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5em;
+  color: var(--sys-border);
+}
+
+/* ==========================================
+ЧИПЫ МОДУЛЕЙ ВНУТРИ ЯЧЕЕК (fm-grid td .fm-chip)
+Покой: фон #FFFFFF (светлее ячейки), тёмный текст, прозрачная рамка
+Hover: только рамка брендированная (без box-shadow!), текст тёмный
+:active (нажатие ЛКМ): фон брендированный, текст белый
+is-highlight (фильтрация): рамка брендированная, текст брендированный
+is-preview-add: пунктирная брендовая рамка
+is-preview-drop: пунктирная серая рамка
+is-dimmed: прозрачность 15%
+========================================== */
+[data-feature-map] .fm-grid td .fm-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 4px;
+  border-radius: 2px;
+  font-size: 0.8em;
+  text-align: center;
+  background: var(--sys-bg-chip) !important;
+  color: var(--sys-text) !important;
+  border: 1px solid transparent;   /* рамка есть, но прозрачная — не ломает layout */
+  box-shadow: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background .15s, color .15s, border-color .15s, box-shadow .15s, transform .15s;
+}
+
+/* Hover на чип — только рамка брендированная (БЕЗ box-shadow!) */
+[data-feature-map] .fm-grid td .fm-chip:hover {
+  color: var(--sys-text) !important;  /* текст остаётся тёмным */
+  border-color: var(--brand-color);
+  box-shadow: none;  /* убираем box-shadow, чтобы не было двойной рамки */
+}
+
+/* Нажатие ЛКМ на чип — фон брендированный, текст белый */
+[data-feature-map] .fm-grid td .fm-chip:active {
+  background: var(--brand-color) !important;
+  color: var(--brand-on-dark) !important;
+  border-color: var(--brand-color);
+}
+
+/* Фильтрация: чип попал под фильтр — рамка и текст брендированные */
+[data-feature-map] .fm-grid td .fm-chip.is-highlight {
+  background: var(--sys-bg-chip) !important;
+  color: var(--brand-color) !important;
+  border-color: var(--brand-color) !important;
+  box-shadow: 0 0 4px var(--highlight-shadow) !important;  /* лёгкое свечение */
+  opacity: 1 !important;
+}
+
+/* Чип добавится при клике на фильтр — пунктирная брендовая рамка */
+[data-feature-map] .fm-grid td .fm-chip.is-preview-add {
+  background: transparent !important;
+  color: var(--brand-color) !important;
+  border: 2px dashed var(--brand-color) !important;
+  box-shadow: none !important;
+}
+
+/* Чип исчезнет при клике на фильтр — пунктирная серая рамка */
+[data-feature-map] .fm-grid td .fm-chip.is-preview-drop {
+  background: transparent !important;
+  color: var(--brand-dimmed-text) !important;
+  border: 1px dashed var(--brand-dimmed-border) !important;
+  box-shadow: none !important;
+  opacity: 0.4;
+}
+
+/* Отфильтрованные чипы (не попали под фильтр) */
+[data-feature-map] .fm-grid td .fm-chip.is-dimmed {
+  opacity: 0.15 !important;
+}
+
+/* ==========================================
+ШАПКИ (Layer / Family) — fm-hdr-btn
+Покой: прозрачный фон, наследуемый цвет (тёмный), прозрачная рамка
+Hover: только текст и рамка брендированные, фон не меняется
+:active (нажатие ЛКМ): фон брендированный, текст белый
+is-active (фильтр включён после клика): фон брендированный, текст белый
+is-peer (hover на соседний фильтр того же типа): рамка + текст брендированные
+========================================== */
+[data-feature-map] .fm-hdr {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+[data-feature-map] .fm-hdr-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 18px 0 8px;
+  background: transparent;
+  border: 1px solid transparent;  /* явная прозрачная рамка в покое */
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  user-select: none;
+  transition: color .15s, border-color .15s, background .15s;
+  font-family: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+}
+
+[data-feature-map] .fm-grid tbody th .fm-hdr-btn {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+/* Hover на заголовок — только текст и рамка брендированные */
+[data-feature-map] .fm-grid thead .fm-hdr-btn:hover,
+[data-feature-map] .fm-grid tbody .fm-hdr-btn:hover {
+  color: var(--brand-color) !important;
+  background: transparent !important;
+  border-color: var(--brand-color);
+}
+
+/* Нажатие ЛКМ на заголовок — фон брендированный, текст белый */
+[data-feature-map] .fm-grid thead .fm-hdr-btn:active,
+[data-feature-map] .fm-grid tbody .fm-hdr-btn:active {
+  background: var(--brand-color) !important;
+  color: var(--brand-on-dark) !important;
+  border-color: var(--brand-color);
+}
+
+/* is-active (фильтр включён после клика) — фон брендированный, текст белый */
+[data-feature-map] .fm-grid thead .fm-hdr-btn.is-active,
+[data-feature-map] .fm-grid tbody .fm-hdr-btn.is-active {
+  background: var(--brand-color) !important;
+  color: var(--brand-on-dark) !important;
+  border-color: var(--brand-color);
+}
+
+/* ЯВНЫЙ СБРОС: когда нет hover, is-active, is-peer — рамка прозрачная */
+[data-feature-map] .fm-hdr-btn:not(:hover):not(.is-active):not(.is-peer):not(:active) {
+  border-color: transparent !important;
+}
+
+[data-feature-map] .fm-hdr-btn:focus { outline: 2px solid var(--brand-color); outline-offset: -2px; }
+
+/* is-peer (hover на соседний фильтр того же типа) — рамка + текст брендированные */
+[data-feature-map] .fm-hdr-btn.is-peer {
+  border-color: var(--brand-color) !important;
+  color: var(--brand-color) !important;
+  outline: none;
+}
+
+/* ==========================================
+ССЫЛКА → В ШАПКЕ (fm-hdr-link)
+Покой: брендовый цвет, прозрачность 70%
+Hover: прозрачность 100%
+is-active (когда кнопка активна): белый цвет (инверсия)
+========================================== */
+[data-feature-map] .fm-hdr-link {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 4px;
+  font-size: 0.85em;
+  color: var(--brand-color) !important;
+  text-decoration: none !important;
+  padding: 2px;
+  line-height: 1;
+  opacity: 0.7;
+  z-index: 2;
+}
+[data-feature-map] .fm-hdr-link:hover { opacity: 1; }
+
+/* Инверсия ссылки при active заголовке — белый цвет */
+[data-feature-map] .fm-hdr-btn.is-active + .fm-hdr-link {
+  color: var(--brand-on-dark) !important;
+  opacity: 0.9;
+}
+
+/* ==========================================
+СОСТОЯНИЯ ЯЧЕЕК ПРИ ФИЛЬТРАЦИИ
+is-dimmed: ячейка полностью отфильтрована — серый фон
+is-cell-preview-add: ячейка с чипом, который добавится — лёгкий брендовый подтон
+========================================== */
+[data-feature-map] .fm-grid td.is-dimmed {
+  background: var(--sys-bg-dimmed) !important;
+  opacity: 1 !important;
+}
+[data-feature-map] .fm-grid td.is-dimmed .fm-cell-content {
+  opacity: 0.05 !important;
+  filter: grayscale(1);
+}
+
+[data-feature-map] .fm-grid td.is-cell-preview-add {
+  background: var(--sys-bg-preview) !important;
+}
