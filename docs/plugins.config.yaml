@@ -10,29 +10,68 @@ common:
 
 stages:
   pre:
+
+    # --- cleanBuild
     - module: cleanBuild
+
+    # --- collectCatalog
     - module: collectCatalog
+
+    # --- buildPageLegend
     - module: buildPageLegend
       options:
         rewrite: true
         withInclude: true
         ignore: 'sectionType,context,pureTitle,ID_Group,ID_Type,vars'
+
+    # --- renderModules
     - module: renderModules
-      options: { rewrite: true, withInclude: true }
+      options: 
+        rewrite: true
+        withInclude: true
+
+    # --- emitModulesTable
     - module: emitModulesTable
-      options: { anchor: naznachenie }
+      options: 
+        anchor: naznachenie
+    
+    # --- emitFeatureMap
     - module: emitFeatureMap
-      options: { out: ./docs/ru/Модули/FM/feature-map.md }
+      options: 
+        out: ./docs/ru/Модули/FM/feature-map.md
+        docsDir: ./docs
+        generatedDir: ./docs/_generated
+        lang: ru
+    
+    # --- reindexFigures
     - module: reindexFigures
+
+    # --- reindexFootnotes
     - module: reindexFootnotes
+
+    # --- helpMap
     - module: helpMap
+
+    # --- periodicStat
     - module: periodicStat
+
+    # --- contexts
     - module: contexts
+
+    # --- helptags
     - module: helptags
+
+    # --- abbrs
     - module: abbrs
+
+    # --- terms
     - module: terms
+
+    # --- gosts
     - module: gosts
       enabled: false
+
+    # --- createFigureContent
     - module: createFigureContent
 
     # === opt-in: дорожная карта ===
@@ -122,9 +161,11 @@ stages:
 
   build:
     - module: diplodocBuild
-      options: { preset: internal }
+      options: 
+        preset: internal
 
   post:
+    - module: miniTocLevels
     - module: featureMapInject
     - module: footnoteAnchors
     - module: abbrTitles
