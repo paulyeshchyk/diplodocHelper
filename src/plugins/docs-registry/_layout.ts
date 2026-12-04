@@ -7,8 +7,8 @@ export { EMPTY_SLUG } from './_layout.types.ts';
  * 100% back-compat: без `layout.json` коллекторы работают как раньше.
  */
 export const DEFAULT_LAYOUT: Readonly<LayoutConfig> = Object.freeze({
-  modulesFolder: 'Модули',
-  modulePrefix: 'Модуль',
+  modulesFolder: '.',
+  modulePrefix: '',
   moduleIndexFile: 'index.md',
   moduleSectionTypes: null,
   outFolder: 'Реестр',
