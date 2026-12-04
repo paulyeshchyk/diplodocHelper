@@ -1,6 +1,8 @@
+import * as fsSync from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { Html_Escape_Text } from '../../utils/html/Html_Escape_Text.ts';
+import { EMPTY_SLUG, isIncludeEmptyForDim, loadLayout } from '../_layout.ts';
 import { DOCS_DIR, GENERATED_DIR } from '../_paths.ts';
 import { loadFeatureMapConfig } from './feature-map.constants.ts';
 import type {
@@ -8,8 +10,6 @@ import type {
     CatalogModule,
     CatalogSnapshot,
 } from './feature-map.types.ts';
-import * as fsSync from 'node:fs';
-import { loadLayout, EMPTY_SLUG, isIncludeEmptyForDim } from '../_layout.ts';
 
 export interface RunEmitFeatureMapOptions {
     /**
@@ -201,7 +201,7 @@ export async function runEmitFeatureMap(
                 `<button type="button" class="fm-chip fm-strip-chip" ` +
                 `data-strip="${name}" data-value="${esc(slug)}" ` +
                 `title="Клик — фильтр по «${esc(title)}»">` +
-                `${esc(title)} <small>${countMap[slug] || 0}</small></button>` +
+                `${esc(title)} <small class="fm-chip-count">${countMap[slug] || 0}</small></button>` +
                 (href
                     ? `<a class="fm-strip-link" href="${encodeURI(href)}" target="_blank" rel="noopener" ` +
                     `title="Открыть страницу «${esc(title)}»">→</a>`

@@ -69,6 +69,60 @@
       }
     });
 
+    function updateStripCounts() {
+      // 1. Собираем видимые модули
+      var visibleModules = [];
+      moduleChips.forEach(function (c) {
+        var a = attrsOf(c);
+        var mSel = true, mHov = true;
+        for (var i = 0; i < STRIPS.length; i++) {
+          var k = STRIPS[i];
+          if (selected[k].size) {
+            selected[k].forEach(function (x) {
+              if (a[k].indexOf(x) < 0) mSel = false;
+            });
+          }
+          if (hovered[k]) {
+            if (a[k].indexOf(hovered[k]) < 0) mHov = false;
+          }
+        }
+        if (mSel && mHov) visibleModules.push(a);
+      });
+
+      // 2. Пересчитываем и обновляем чипсы
+      filterChips.forEach(function (chip) {
+        var dim = chip.dataset.strip;
+        var val = chip.dataset.value;
+        var count = 0;
+
+        visibleModules.forEach(function (a) {
+          if (a[dim] && a[dim].indexOf(val) >= 0) count++;
+        });
+
+        var countEl = chip.querySelector('.fm-chip-count');
+        if (countEl) {
+          countEl.textContent = count;
+        }
+
+        // 3. Управляем состояниями и событиями
+        if (count === 0) {
+          chip.style.opacity = '0.4';
+          chip.style.pointerEvents = 'none';  // Отключаем события
+          chip.style.cursor = 'default';
+
+          // Защита от "зависшего" ховера
+          if (hovered[dim] === val) {
+            hovered[dim] = null;
+          }
+        } else {
+          chip.style.opacity = '1';
+          chip.style.pointerEvents = 'auto';  // ВОССТАНАВЛИВАЕМ события
+          chip.style.cursor = 'pointer';
+        }
+      });
+    }
+
+
     // Высота строки: примерно 24px на один ряд чипов + отступы (минимум 60px)
     var rowHeight = Math.max(60, maxRows * 26 + 10);
     root.style.setProperty('--fm-row-height', rowHeight + 'px');
@@ -235,6 +289,7 @@
       });
 
       updateCounter();
+      updateStripCounts();
     }
 
     // --- клики и hover на фильтрах

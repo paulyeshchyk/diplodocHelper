@@ -284,6 +284,10 @@ background: var(--sys-bg) !important;
 width: var(--fm-first-col-width);
 }
 
+[data-feature-map] .fm-grid td {
+  position: relative;
+}
+
 [data-feature-map] .fm-grid th,
 [data-feature-map] .fm-grid td {
 border: 1px solid var(--sys-border) !important;
@@ -304,6 +308,7 @@ height: var(--fm-row-height, 100px);
 /* Заголовки — системный стиль */
 [data-feature-map] .fm-grid thead th,
 [data-feature-map] .fm-grid tbody th {
+position: relative;
 background: var(--sys-bg-header) !important;
 color: var(--sys-text) !important;
 font-weight: 600;
@@ -318,16 +323,21 @@ height: 44px;
 
 /* Контент ячейки — padding для "воздуха" */
 [data-feature-map] .fm-cell-content {
+  position: absolute;
+  top: 1px;   /* сохраняем визуальный отступ, который раньше давал padding-top: 1px у td */
+  right: 0;
+  bottom: 0;
+  left: 0;
+
   display: grid;
   grid-template-columns: repeat(var(--fm-cell-cols, 1), minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
   padding: 0 var(--fm-cell-padding);
   gap: var(--fm-chip-gap);
-  width: 100%;
-  height: 100%;
   box-sizing: border-box;
   overflow: hidden;
-  /* align-content: stretch УБРАН — он вызывал переполнение */
+
+  /* height: 100%; width: 100%; — УБРАТЬ, они больше не нужны и мешают */
 }
 
 [data-feature-map] .fm-grid td.is-empty .fm-cell-content {
@@ -340,11 +350,15 @@ color: var(--sys-border);
 
 /* ---- Чипы модулей внутри ячеек ---- */
 [data-feature-map] .fm-grid td .fm-chip {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  /* Многострочное обрезание с многоточием */
+  display: -webkit-box;
+  /*-webkit-box-orient: vertical;*/
+  -webkit-line-clamp: 3;
+  -webkit-box-pack: center;    /* вертикальное центрирование блока строк */
+  -webkit-box-align: center;   /* горизонтальное центрирование */
+  
+  height: 100%;                /* <-- ВЕРНУЛИ: растягиваем на всю высоту ячейки */
   width: 100%;
-  height: 100%;              
   margin: 0;
   padding: 0 6px;
   border-radius: 2px;
@@ -354,7 +368,7 @@ color: var(--sys-border);
   color: var(--sys-text) !important;
   border: 1px solid transparent;
   box-shadow: none;
-  white-space: nowrap;
+  white-space: wrap;
   overflow: hidden;
   text-overflow: ellipsis;
   transition: background .15s, color .15s, border-color .15s;
@@ -401,30 +415,41 @@ opacity: 0.15 !important;
 
 /* ---- Шапки (Layer / Family) ---- */
 [data-feature-map] .fm-hdr {
-position: relative;
-width: 100%;
-height: 100%;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    /* width: 100%; и height: 100%; — УБРАТЬ, они больше не нужны */
 }
+
 [data-feature-map] .fm-hdr-btn {
-display: flex;
-align-items: center;
-justify-content: center;
-width: 100%;
-height: 100%;
-padding: 0 18px 0 8px;
-background: transparent;
-border: 1px solid transparent;
-font: inherit;
-color: inherit;
-cursor: pointer;
-user-select: none;
-transition: color .15s, border-color .15s, background .15s;
-font-family: inherit;
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
-box-sizing: border-box;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    
+    /* width: 100%; и height: 100%; — УБРАТЬ */
+    
+    padding: 0 18px 0 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    user-select: none;
+    transition: color .15s, border-color .15s, background .15s;
+    font-family: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
 }
+
 [data-feature-map] .fm-grid tbody th .fm-hdr-btn {
 justify-content: flex-start;
 text-align: left;
@@ -484,10 +509,30 @@ opacity: 0.9;
 background: var(--sys-bg-dimmed) !important;
 opacity: 1 !important;
 }
+
+/* Оставляем контент полностью видимым, но сам фон ячейки уже затемняется через --sys-bg-dimmed */
 [data-feature-map] .fm-grid td.is-dimmed .fm-cell-content {
-opacity: 0.05 !important;
-filter: grayscale(1);
+    opacity: 1 !important;
 }
+
+/* Стили для чипсов, которые попали под фильтр (внутри сетки и в верхней полосе) */
+[data-feature-map] .fm-grid td.is-dimmed .fm-chip,
+[data-feature-map] .fm-chip.is-dimmed {
+    background: transparent !important;
+    color: var(--brand-dimmed-text) !important;
+    border-color: var(--brand-dimmed-border) !important;
+    box-shadow: none !important;
+    opacity: 1 !important; /* Перебиваем старый opacity: .15, если он был в полосе */
+}
+
+/* Запрещаем чипсу подсвечиваться при наведении, если он "неактивен" (затемнен) */
+[data-feature-map] .fm-grid td.is-dimmed .fm-chip:hover,
+[data-feature-map] .fm-chip.is-dimmed:hover {
+    color: var(--brand-dimmed-text) !important;
+    border-color: var(--brand-dimmed-border) !important;
+    background: transparent !important;
+}
+
 
 [data-feature-map] .fm-grid td.is-cell-preview-add {
 background: var(--sys-bg-preview) !important;
