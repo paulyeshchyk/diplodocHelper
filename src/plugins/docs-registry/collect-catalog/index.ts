@@ -1,12 +1,13 @@
 import yaml from 'js-yaml';
+import * as fsSync from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { Frontmatter_Split_Raw } from '../../utils/frontmatter/Frontmatter_Split_Raw.ts';
 import { Fs_Find_Module_Dirs } from '../../utils/fs/Fs_Find_Module_Dirs.ts';
 import { Path_ToPosix } from '../../utils/path/Path_ToPosix.ts';
 import { String_Compare_Natural } from '../../utils/string/String_Compare_Natural.ts';
-import { loadFields } from '../_fields.ts';
 import type { PathConfig } from '../_fields.ts';
+import { loadFields } from '../_fields.ts';
 import { loadLayout } from '../_layout.ts';
 import { DOCS_DIR, GENERATED_DIR, REGISTRY_DIR } from '../_paths.ts';
 import type {
@@ -14,7 +15,7 @@ import type {
     CatalogModule,
 } from '../emit-feature-map/feature-map.types.ts';
 
-import { EMPTY_SLUG, isIncludeEmptyForDim, getEmptyLabelForDim } from '../_layout.ts';
+import { EMPTY_SLUG, getEmptyLabelForDim, isIncludeEmptyForDim } from '../_layout.ts';
 
 const HELP = `
 Использование: node collect-catalog.js [options]
@@ -119,6 +120,11 @@ export function parseArgv(argv: string[]): ParsedArgv {
         else if (a.startsWith('--module-prefix=')) opts.modulePrefix = a.slice('--module-prefix='.length);
         else if (a === '--module-prefix') opts.modulePrefix = argv[++i];
         else if (!a.startsWith('-')) positional.push(a);
+        else if (a.startsWith('--docs-project-root=')) {
+            opts.docsRoot = a.slice('--docs-project-root='.length);
+        } else if (a === '--docs-project-root' && argv[i + 1] && !argv[i + 1].startsWith('-')) {
+            opts.docsRoot = argv[++i];
+        }
         else throw new Error(`Неизвестная опция: ${a}`);
     }
     if (positional[0] && !opts.docsRoot) opts.docsRoot = positional[0];
@@ -149,7 +155,7 @@ export async function resolveRegistryPath(
             return c;
         } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
-            console.error('[collect-catalog] resolveRegistryPath:' + msg);
+            // console.error('[collect-catalog] resolveRegistryPath:' + msg);
         }
     }
     return candidates[0];
@@ -161,40 +167,55 @@ export async function runCollectCatalog(
 ): Promise<void> {
     const opts = parseArgv(argv);
     if (opts.help) {
-        console.log(HELP);
+        // console.log(HELP);
         return;
     }
 
-    const docsDir = options.docsDir ?? DOCS_DIR;
-    const registryDir = options.registryDir ?? REGISTRY_DIR;
+    const effectiveDocsDir = options.docsDir ?? DOCS_DIR;
+    const effectiveRegistryDir = options.registryDir ?? REGISTRY_DIR;
     const generatedDir = options.generatedDir ?? GENERATED_DIR;
-    const fieldsPath = path.join(docsDir, '_registry', 'fields.yaml');
-    const layoutPath = path.join(docsDir, '_registry', 'layout.json');
+
+    // Поддержка layout как в _registry/layout.json рядом с effectiveDocsDir,
+    // так и в <effectiveRegistryDir>/layout.json (для изолированных тестов/проектов).
+    const layoutCandidates = [
+        path.join(effectiveDocsDir, '_registry', 'layout.json'),
+        path.join(effectiveRegistryDir, 'layout.json'),
+    ];
+    const layoutPath = layoutCandidates.find(p => fsSync.existsSync(p)) ?? layoutCandidates[0];
     const layout = loadLayout(layoutPath);
 
+    const fieldsCandidates = [
+        path.join(effectiveDocsDir, '_registry', 'fields.yaml'),
+        path.join(effectiveRegistryDir, 'fields.yaml'),
+    ];
+    const fieldsPath = fieldsCandidates.find(p => fsSync.existsSync(p)) ?? fieldsCandidates[0];
+
+    const langBaseDir = path.join(effectiveDocsDir, opts.lang);
     const docsRoot = opts.docsRoot
         ? path.resolve(opts.docsRoot)
-        : layout.modulesFolder
-            ? path.join(docsDir, opts.lang, layout.modulesFolder)
-            : path.join(docsDir, opts.lang);
+        : layout.modulesFolder && path.basename(langBaseDir) !== layout.modulesFolder
+            ? path.join(langBaseDir, layout.modulesFolder)
+            : langBaseDir;
 
-    // prefix: --module-prefix явно → приоритет; иначе layout.modulePrefix
-    // (null → walk all). '' из CLI → тоже walk all.
-    const effectivePrefix =
-        opts.modulePrefix !== null
-            ? (opts.modulePrefix || undefined)
-            : (layout.modulePrefix ?? undefined);
+    const registryDir = opts.registry
+        ? path.dirname(path.resolve(opts.registry))
+        : effectiveRegistryDir;
 
     const registryPath = await resolveRegistryPath(opts.lang, opts.registry, registryDir);
     const outPath = opts.out
         ? path.resolve(opts.out)
         : path.join(generatedDir, `catalog.${opts.lang}.json`);
 
-    console.log('=== collect-catalog ===');
-    console.log(`docsRoot: ${docsRoot}`);
-    console.log(`registry: ${registryPath}`);
-    console.log(`out:      ${outPath}`);
-    console.log('');
+    const effectivePrefix =
+        opts.modulePrefix !== null
+            ? (opts.modulePrefix || undefined)
+            : (layout.modulePrefix ?? undefined);
+
+    // console.log('=== collect-catalog ===');
+    // console.log(`docsRoot: ${docsRoot}`);
+    // console.log(`registry: ${registryPath}`);
+    // console.log(`out:      ${outPath}`);
+    // console.log('');
 
     try {
         const st = await fs.stat(docsRoot);
@@ -335,11 +356,12 @@ export async function runCollectCatalog(
     }
 
     const prefixLabel = effectivePrefix ? `"${effectivePrefix} *"` : '(all)';
-    console.log(`Найдено папок ${prefixLabel}: ${foundDirs.length}`);
+    // console.log(`Найдено папок ${prefixLabel}: ${foundDirs.length}`);
 
-    console.log(`Распознано модулей: ${Object.keys(modules).length}`);
+    // console.log(`Распознано модулей: ${Object.keys(modules).length}`);
     if (foundDirs.length === 0) {
-        throw new Error(`Ни одной папки "${opts.modulePrefix} *" с index.md в ${docsRoot}`);
+        const label = effectivePrefix ? `"${effectivePrefix} *"` : '(any)';
+        throw new Error(`Ни одной папки ${label} с index.md в ${docsRoot}`);
     }
 
     // --- dimToField ---
@@ -384,7 +406,7 @@ export async function runCollectCatalog(
     }
 
     if (opts.probe) {
-        console.log(`\nPROBE: ничего не записано.`);
+        // console.log(`\nPROBE: ничего не записано.`);
         return;
     }
 
@@ -453,24 +475,26 @@ export async function runCollectCatalog(
     for (const [dimName, dim] of Object.entries(registry.dimensions)) {
         const items = Object.keys(dim.items || {});
         const withModules = items.filter(s => (index[dimName][s] || []).length > 0).length;
-        console.log(`  ${dimName}: ${items.length} (с модулями: ${withModules})`);
+        // console.log(`  ${dimName}: ${items.length} (с модулями: ${withModules})`);
     }
-    console.log(`Warnings: ${warnings.length}`);
+    // console.log(`Warnings: ${warnings.length}`);
     if (warnings.length) {
         const toShow = opts.verbose ? warnings : warnings.slice(0, 10);
-        for (const w of toShow) console.log(`  ⚠ ${w}`);
+        for (const w of toShow) {
+            // console.log(`  ⚠ ${w}`);
+        }
         if (!opts.verbose && warnings.length > 10) {
-            console.log(`  … и ещё ${warnings.length - 10}`);
+            // console.log(`  … и ещё ${warnings.length - 10}`);
         }
     }
 
     if (opts.dryRun) {
-        console.log(`\nDRY-RUN: ${outPath} не записан`);
+        // console.log(`\nDRY-RUN: ${outPath} не записан`);
         return;
     }
     await fs.mkdir(path.dirname(outPath), { recursive: true });
     await fs.writeFile(outPath, JSON.stringify(catalog, null, 2) + '\n', 'utf8');
-    console.log(`\n✅ Записан: ${outPath}`);
+    // console.log(`\n✅ Записан: ${outPath}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -484,17 +508,17 @@ function printUnknownError(unknown: UnknownDimSlug[], registryPath: string): voi
         if (!grouped[key]) grouped[key] = { dim: u.dim, slug: u.slug, modules: [] };
         grouped[key].modules.push(u.modDir);
     }
-    console.error(`\n❌ Ошибка валидации каталога: ${unknown.length} неизвестных значений\n`);
+    // console.error(`\n❌ Ошибка валидации каталога: ${unknown.length} неизвестных значений\n`);
     for (const g of Object.values(grouped)) {
-        console.error(`  ${g.dim}: "${g.slug}" — в ${g.modules.length} модул.`);
-        console.error(`    например: ${g.modules[0]}`);
+        // console.error(`  ${g.dim}: "${g.slug}" — в ${g.modules.length} модул.`);
+        // console.error(`    например: ${g.modules[0]}`);
     }
-    console.error(`\n📖 Как исправить:`);
-    console.error(`  1. Откройте ${registryPath}`);
-    console.error(`  2. В dimensions.<dim>.items добавьте недостающие slug-ключи`);
-    console.error(`     с полями dir (путь к папке измерения) и title.`);
-    console.error(`  3. Или исправьте значения в frontmatter модулей на существующие.`);
-    console.error(`\n  Для отладки: --lenient — продолжит с предупреждениями.`);
+    // console.error(`\n📖 Как исправить:`);
+    // console.error(`  1. Откройте ${registryPath}`);
+    // console.error(`  2. В dimensions.<dim>.items добавьте недостающие slug-ключи`);
+    // console.error(`     с полями dir (путь к папке измерения) и title.`);
+    // console.error(`  3. Или исправьте значения в frontmatter модулей на существующие.`);
+    // console.error(`\n  Для отладки: --lenient — продолжит с предупреждениями.`);
 }
 
 function extractPathSlugs(

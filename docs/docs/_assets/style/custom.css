@@ -1,4 +1,8 @@
-/* ========== 1. Хедер - красный фон, белый текст, ссылки тоже белые ========== */
+/* ==========================================================================
+   1. GLOBAL SETTINGS & LAYOUT
+   Глобальные настройки шрифтов, переменных и расширения сеток контейнеров
+   ========================================================================== */
+
 :root {
     --brand-color: #737C3E; /* болотный — оливково-зелёный */
     --brand-deep:  #343B20; /* тёмный — глубокий болотный, для контраста */
@@ -156,7 +160,10 @@
     font-size: 20px;
 }
 
-/* Контейнер поля поиска — относительное позиционирование */
+/* ==========================================================================
+   3. SEARCH BAR & SUGGESTIONS
+   Поле поиска, подсказки, состояния фокуса и встроенная иконка лупы
+   ========================================================================== */
 .dc-search-suggest {
     position: relative;
 }
@@ -172,6 +179,7 @@
     position: relative;
 }
 
+/* Псевдоэлемент с иконкой лупы при фокусе */
 .dc-search-suggest .g-text-input__control:focus {
     padding-left: 36px;
 }
@@ -190,7 +198,11 @@
     pointer-events: none;
 }
 
-/* Стили для хлебных крошек */
+
+/* ==========================================================================
+   5. BREADCRUMBS
+   Стили хлебных крошек
+   ========================================================================== */
 .dc-breadcrumb {
     margin-bottom: 1rem;
     padding: 0.5rem 0;
@@ -225,6 +237,11 @@
     text-decoration: underline;
 }
 
+
+/* ==========================================================================
+   6. TYPOGRAPHY, LINKS & FOOTNOTES
+   Базовые правила для текстов, ссылок и сносок
+   ========================================================================== */
 .yfm a,
 .g-link,
 .yfm a em,
@@ -242,20 +259,25 @@
 } 
 */
 
-/*image inside paragraph*/
 
-/* 1. Убираем рамку и фон у контейнера p */
+/* ==========================================================================
+   7. IMAGES, FIGURES & CAPTIONS
+   Оформление картинок, подписей (figcaption) и отступов для скролла к якорям
+   ========================================================================== */
+
+/* Убираем отступы у параграфов с картинками */
 .yfm p:has(> img) {
     margin-block: 0;
 }
 
-/* 2. Стиль для рамки вокруг самого изображения */
+/* Рамки и фоны вокруг изображений */
 .yfm p:has(> img) > img {
     border: 1px solid #e0e0e0;
     padding: 7px;
     background-color: #fff;
     display: block;
 }
+/* Настройки блоков figure и подписей */
 .yfm p:has(> img) > figure {
     display: block; /* Занимает всю ширину, переносит на новую строку */
     text-align: center; /* ★ Выравнивание по центру */
@@ -291,6 +313,7 @@
     font-style: italic !important;
 }
 
+/* Отступы сверху при переходе по якорным ссылкам на изображения */
 .yfm figcaption[id] {
     scroll-margin-top: 350px; /* отступ сверху, чтобы картинка оказалась видимой */
 }
@@ -302,7 +325,11 @@
     scroll-margin-top: 350px; /* подберите значение под свою картинку */
 }
 
-/* flash */
+
+/* ==========================================================================
+   8. ANIMATIONS & INTERACTIVE EFFECTS
+   Анимации (например, подсветка элементов при флеш-переходе)
+   ========================================================================== */
 
 .flash-figure {
     animation: flash-highlight 0.6s ease-in-out;
@@ -465,3 +492,34 @@ figure.zoom-card img:focus {
 }
 
 .page-legend.table-wrapper { border: none; }
+
+
+.dc-mini-toc {
+  --mini-toc-base: 16px; /* базовый отступ как у штатного .dc-mini-toc__section-link */
+  --mini-toc-step: 12px; /* шаг смещения на каждый уровень */
+}
+
+/* Сбрасываем штатный сдвиг _child, чтобы считать от единой базы */
+.dc-mini-toc__section.dc-mini-toc__section_child .dc-mini-toc__section-link {
+  padding-left: var(--mini-toc-base);
+}
+
+.dc-mini-toc__section[data-level="2"] .dc-mini-toc__section-link {
+  padding-left: calc(var(--mini-toc-base) + var(--mini-toc-step) * 0);
+}
+
+.dc-mini-toc__section[data-level="3"] .dc-mini-toc__section-link {
+  padding-left: calc(var(--mini-toc-base) + var(--mini-toc-step) * 1);
+}
+
+.dc-mini-toc__section[data-level="4"] .dc-mini-toc__section-link {
+  padding-left: calc(var(--mini-toc-base) + var(--mini-toc-step) * 2);
+}
+
+.dc-mini-toc__section[data-level="5"] .dc-mini-toc__section-link {
+  padding-left: calc(var(--mini-toc-base) + var(--mini-toc-step) * 3);
+}
+
+.dc-mini-toc__section[data-level="6"] .dc-mini-toc__section-link {
+  padding-left: calc(var(--mini-toc-base) + var(--mini-toc-step) * 4);
+}

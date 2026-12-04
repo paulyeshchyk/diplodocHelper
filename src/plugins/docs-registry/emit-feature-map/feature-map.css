@@ -1,353 +1,539 @@
-[data-feature-map] { 
-  font-size: 0.9em; 
-  
-  /* ==========================================
-     БРЕНДИРОВАНИЕ (Палитра проекта)
-     ========================================== */
-  --brand-color: #BF360C;    /* насыщенный терракотово-красный — основной */
-  --brand-deep:  #4E1002;    /* глубокий тёмно-коричневый/винный — шапка */
-  --brand-tint:  #FBE9E7;    /* мягкий пастельный подтон — фоны фильтров и строк */
-  --brand-on-dark: #FFFFFF;  /* контрастный белый текст */
-  
-  /* Дополнительные оттенки для таблицы */
-  --brand-border: #E0C0B7;   /* рамки и разделители */
-  --brand-cell-bg: #FAF5F3;  /* теплый светлый фон ячеек */
-  --brand-chip-bg: var(--brand-color); /* По умолчанию фон fm-chip базовый (#BF360C) */
+/* ==========================================================================
+   ЛЕГЕНДА СОСТОЯНИЙ — карта стилей (где что применяется)
+   --------------------------------------------------------------------------
+   ПРИНЦИП ЦВЕТОВ:
+     • Фон брендированный — ТОЛЬКО при клике (:active / .is-active).
+     • Рамка + текст брендированные — при hover И при фильтрации (.is-highlight).
+     • В покое всё системное (серое), контент самый светлый.
+     • Толщина рамки везде 1px (border). НИКАКИХ box-shadow-spread у чипов
+       в сетке — иначе border+shadow складываются в двойную линию в зазоре
+       между чипами (баг «толстый верхний бордюр» у чипа 2-й строки).
+   --------------------------------------------------------------------------
+   ЭЛЕМЕНТ                 | СЕЛЕКТОР (внутри [data-feature-map])   | ПОКОЙ                          | HOVER                       | НАЖАТИЕ / АКТИВ
+   ------------------------|----------------------------------------|-------------------------------|-----------------------------|--------------------------------
+   Чип-фильтр (верх, strip)| .fm-strip .fm-chip                     | сер. фон #F5F5F5, сер. рамка   | рамка+текст брендовые       | фон брендовый, текст белый (.is-active)
+   Чип-модуль (в td)       | .fm-grid td .fm-chip                   | бел. фон #FFFFFF, рамка прозрачн| рамка+текст брендовые       | фон брендовый, текст белый (:active)
+   Заголовок колонки       | .fm-grid thead .fm-hdr-btn             | сер. фон th, тёмн. текст       | рамка+текст брендовые       | фон брендовый, текст белый (.is-active)
+   Заголовок строки        | .fm-grid tbody .fm-hdr-btn             | сер. фон th, тёмн. текст       | рамка+текст брендовые       | фон брендовый, текст белый (.is-active)
+   Ссылка → в заголовке    | .fm-hdr-link                           | брендовый текст                | opacity 1                   | белый текст (когда btn.is-active)
+   Ячейка td               | .fm-grid td                            | светл. фон #FAFAFA             | — (фон НЕ меняется)         | —
+   Ячейка отфильтрована    | .fm-grid td.is-dimmed                  | сер. фон, контент 0.05 + gray  | —                           | —
+   Чип под фильтром        | .fm-grid td .fm-chip.is-highlight      | —                              | —                           | рамка+текст брендовые (фон НЕ меняется)
+   Чип «добавится»         | .fm-grid td .fm-chip.is-preview-add    | —                              | —                           | пунктир брендовый, фон прозрачн
+   Чип «исчезнет»          | .fm-grid td .fm-chip.is-preview-drop   | —                              | —                           | пунктир серый, opacity 0.4
+   -------------------------------------------------------------------------- */
 
-  /* ==========================================
-     НАСТРОЙКИ ВНЕШНЕГО ВИДА ТАБЛИЦЫ
-     ========================================== */
-  --fm-cell-padding: 1px; 
-  --fm-chip-gap: 1px;     
-  --fm-first-col-width: 180px; 
+/* ==========================================================================
+   ЛЕГЕНДА СОСТОЯНИЙ — карта стилей
+   --------------------------------------------------------------------------
+   ПРИНЦИП ЦВЕТОВ:
+     • Фон брендированный — ТОЛЬКО при клике (:active / .is-active).
+     • Рамка + текст брендированные — при hover И при фильтрации (.is-highlight).
+     • В покое всё системное (серое), контент самый светлый.
+   --------------------------------------------------------------------------
+   ТЕМЫ:
+     • Светлая — по умолчанию (переменные ниже).
+     • Тёмная — переопределяется через:
+         1) [data-feature-map][data-theme="dark"]        — явный выбор
+         2) .g-root_theme_dark [data-feature-map]        — тема платформы YFM
+         3) @media (prefers-color-scheme: dark)          — системная тема ОС
+       Приоритет: 1 > 2 > 3.
+   -------------------------------------------------------------------------- */
+
+/* ==========================================================================
+   ЛЕГЕНДА СОСТОЯНИЙ — карта стилей
+   --------------------------------------------------------------------------
+   ПРИНЦИП ЦВЕТОВ:
+     • Фон брендированный — ТОЛЬКО при клике (:active / .is-active).
+     • Рамка + текст брендированные — при hover И при фильтрации (.is-highlight).
+     • В покое всё системное (серое), контент самый светлый.
+   --------------------------------------------------------------------------
+   ТЕМЫ:
+     • Светлая — по умолчанию (переменные ниже).
+     • Тёмная — переопределяется через:
+         1) [data-feature-map][data-theme="dark"]        — явный выбор
+         2) .g-root_theme_dark [data-feature-map]        — тема платформы YFM
+         3) @media (prefers-color-scheme: dark)          — системная тема ОС
+       Приоритет: 1 > 2 > 3.
+   -------------------------------------------------------------------------- */
+
+/* ==========================================================================
+   СВЕТЛАЯ ТЕМА (по умолчанию)
+   ========================================================================== */
+[data-feature-map] {
+font-size: 0.9em;
+
+/* --- Брендовые акценты --- */
+--brand-color:     #BF360C;
+--brand-deep:      #8C2700;
+--brand-on-dark:   #FFFFFF;
+--brand-on-light:  #212121;
+
+/* --- Системные фоны --- */
+--sys-bg:          #FAFAFA;
+--sys-bg-header:   #F9F9F9;/*#ECECEC*/
+--sys-bg-chip:     #FFFFFF;
+--sys-bg-dimmed:   #F0F0F0;
+--sys-bg-preview:  #FFF8F5;
+
+/* --- Системные рамки --- */
+--sys-border:      #E0E0E0;
+
+/* --- Системные тексты --- */
+--sys-text:        #212121;
+--sys-text-muted:  #757575;
+
+/* --- Служебные --- */
+--brand-dimmed-border: #CCCCCC;
+--brand-dimmed-text:   #999999;
+--highlight-glow:      rgba(191, 54, 12, 0.35);
+--hover-shadow:        rgba(0, 0, 0, 0.10);
+
+--fm-cell-padding: 1px;
+--fm-chip-gap: 1px;
+--fm-first-col-width: 180px;
+
+/* Плавный переход при смене темы */
+transition: background-color .2s, color .2s;
 }
+
+/* ==========================================================================
+   ТЁМНАЯ ТЕМА — переопределение переменных
+   Увеличенный контраст между слоями.
+   ========================================================================== */
+
+/* 1. Явный выбор пользователя через data-theme */
+[data-feature-map][data-theme="dark"] {
+--brand-color:     #FF5722;
+--brand-deep:      #E64A19;
+--brand-on-dark:   #FFFFFF;
+--brand-on-light:  #E0E0E0;
+
+--sys-bg:          #121212;
+--sys-bg-header:   #2C2C2C;
+--sys-bg-chip:     #3D3D3D;
+--sys-bg-dimmed:   #1A1A1A;
+--sys-bg-preview:  #2A1F1A;
+
+--sys-border:      #4A4A4A;
+
+--sys-text:        #E8E8E8;
+--sys-text-muted:  #9E9E9E;
+
+--brand-dimmed-border: #555555;
+--brand-dimmed-text:   #888888;
+--highlight-glow:      rgba(255, 87, 34, 0.55);
+--hover-shadow:        rgba(0, 0, 0, 0.50);
+}
+
+/* 2. Тема платформы YFM/Diplodoc */
+.g-root_theme_dark [data-feature-map]:not([data-theme="light"]) {
+--brand-color:     #FF5722;
+--brand-deep:      #E64A19;
+--brand-on-dark:   #FFFFFF;
+--brand-on-light:  #E0E0E0;
+
+--sys-bg:          #121212;
+--sys-bg-header:   #2C2C2C;
+--sys-bg-chip:     #3D3D3D;
+--sys-bg-dimmed:   #1A1A1A;
+--sys-bg-preview:  #2A1F1A;
+
+--sys-border:      #4A4A4A;
+
+--sys-text:        #E8E8E8;
+--sys-text-muted:  #9E9E9E;
+
+--brand-dimmed-border: #555555;
+--brand-dimmed-text:   #888888;
+--highlight-glow:      rgba(255, 87, 34, 0.55);
+--hover-shadow:        rgba(0, 0, 0, 0.50);
+}
+
+/* 3. Системная тема ОС */
+@media (prefers-color-scheme: dark) {
+  [data-feature-map]:not([data-theme="light"]) {
+    --brand-color:     #FF5722;
+    --brand-deep:      #E64A19;
+    --brand-on-dark:   #FFFFFF;
+    --brand-on-light:  #E0E0E0;
+
+    --sys-bg:          #121212;
+    --sys-bg-header:   #2C2C2C;
+    --sys-bg-chip:     #3D3D3D;
+    --sys-bg-dimmed:   #1A1A1A;
+    --sys-bg-preview:  #2A1F1A;
+
+    --sys-border:      #4A4A4A;
+
+    --sys-text:        #E8E8E8;
+    --sys-text-muted:  #9E9E9E;
+
+    --brand-dimmed-border: #555555;
+    --brand-dimmed-text:   #888888;
+    --highlight-glow:      rgba(255, 87, 34, 0.55);
+    --hover-shadow:        rgba(0, 0, 0, 0.50);
+  }
+}
+
+/* ==========================================================================
+   ПРАВИЛА (общие для обеих тем — работают через var(...))
+   ========================================================================== */
 
 /* ---- полосы фильтров ---- */
-.fm-strip {
-  display: flex; gap: 6px; align-items: center;
-  flex-wrap: wrap;
-  padding: 6px 0; margin: 4px 0;
-  border-bottom: 1px solid var(--brand-border);
+[data-feature-map] .fm-strip {
+display: flex; gap: 6px; align-items: center;
+flex-wrap: wrap;
+padding: 6px 0; margin: 4px 0;
+border-bottom: 1px solid var(--sys-border);
 }
-.fm-strip-label {
-  font-weight: 600; color: var(--brand-deep);
-  padding-right: 8px; flex-shrink: 0; min-width: 80px;
+[data-feature-map] .fm-strip-label {
+font-weight: 600; color: var(--sys-text);
+padding-right: 8px; flex-shrink: 0; min-width: 80px;
 }
-.fm-strip-item {
-  display: inline-flex; align-items: center; gap: 2px;
-  margin-right: 4px;
+[data-feature-map] .fm-strip-item {
+display: inline-flex; align-items: center; gap: 2px;
+margin-right: 4px;
 }
-.fm-strip-link {
-  font-size: 0.75em; color: var(--brand-color) !important;
-  text-decoration: none !important;
-  padding: 0 3px; line-height: 1;
-  opacity: 0.75;
+[data-feature-map] .fm-strip-link {
+font-size: 0.75em; color: var(--brand-color) !important;
+text-decoration: none !important;
+padding: 0 3px; line-height: 1;
+opacity: 0.75;
 }
-.fm-strip-link:hover { opacity: 1; }
+[data-feature-map] .fm-strip-link:hover { opacity: 1; }
 
 /* ---- чипы фильтров (верхние) ---- */
-.fm-chip {
-  display: inline-block;
-  padding: 4px 10px; 
-  border-radius: 4px; 
-  background: var(--brand-chip-bg); 
-  color: var(--brand-on-dark) !important; /* Белый контрастный текст по умолчанию */
-  border: 1px solid var(--brand-color);
-  text-decoration: none !important;
-  font-size: 0.85em; line-height: 1.2;
-  cursor: pointer; white-space: nowrap;
-  font-family: inherit;
-  transition: background .15s, opacity .15s, box-shadow .15s, border-color .15s;
-  text-align: center;
+[data-feature-map] .fm-chip {
+display: inline-block;
+padding: 4px 10px;
+border-radius: 4px;
+background: var(--sys-bg-chip);
+color: var(--sys-text) !important;
+border: 1px solid var(--sys-border);
+text-decoration: none !important;
+font-size: 0.85em; line-height: 1.2;
+cursor: pointer; white-space: nowrap;
+font-family: inherit;
+transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+text-align: center;
 }
-.fm-chip small { opacity: .85; margin-left: 4px; font-size: .9em; }
+[data-feature-map] .fm-chip small { opacity: .85; margin-left: 4px; font-size: .9em; }
 
-.fm-chip.is-active {
-  background: #8C2700 !important; /* Более темный насыщенный активный оттенок */
-  color: var(--brand-on-dark) !important;
-  border-color: #8C2700 !important;
-}
-.fm-chip.is-active small { opacity: .95; }
-.fm-chip.is-peer {
-  outline: 2px solid #E65100; outline-offset: 1px;
+[data-feature-map] .fm-strip .fm-chip:hover {
+border-color: var(--brand-color) !important;
+color: var(--brand-color) !important;
+background: var(--sys-bg-chip) !important;
 }
 
-/* Выделенный (highlighted) чип — ярче базового цвета */
-.fm-chip.is-highlight {
-  background: #E65100 !important; /* Более яркий красно-оранжевый оттенок */
-  color: var(--brand-on-dark) !important;
-  border-color: #FF6D00 !important;
-  box-shadow: 0 0 6px rgba(230, 81, 0, 0.6);
+[data-feature-map] .fm-chip.is-active {
+background: var(--brand-color) !important;
+color: var(--brand-on-dark) !important;
+border-color: var(--brand-color) !important;
 }
-.fm-chip.is-dimmed { opacity: .15 !important; }
+[data-feature-map] .fm-chip.is-active small { opacity: .95; }
 
-/* Верхние чипы фильтров в полосе fm-strip (легкий стиль в неактивном состоянии) */
-.fm-strip .fm-chip {
-  background: var(--brand-tint);
-  color: var(--brand-deep) !important;
-  border-color: var(--brand-border);
+[data-feature-map] .fm-chip.is-peer {
+border-color: var(--brand-color) !important;
+color: var(--brand-color) !important;
+outline: none;
 }
-.fm-strip .fm-chip.is-active {
-  background: var(--brand-color) !important;
-  color: var(--brand-on-dark) !important;
-  border-color: var(--brand-color) !important;
-}
+
+[data-feature-map] .fm-chip.is-dimmed { opacity: .15 !important; }
 
 /* ---- тулбар ---- */
-.fm-toolbar {
-  display: flex; align-items: center; gap: 12px;
-  margin: 8px 0; padding: 6px 0;
-  border-top: 1px solid var(--brand-border);
-  border-bottom: 1px solid var(--brand-border);
+[data-feature-map] .fm-toolbar {
+display: flex; align-items: center; gap: 12px;
+margin: 8px 0; padding: 6px 0;
+border-top: 1px solid var(--sys-border);
+border-bottom: 1px solid var(--sys-border);
 }
-.fm-counter {
-  font-size: 0.9em; color: var(--brand-deep);
-  font-variant-numeric: tabular-nums;
+[data-feature-map] .fm-counter {
+font-size: 0.9em; color: var(--sys-text);
+font-variant-numeric: tabular-nums;
 }
-.fm-reset-all {
-  margin-left: auto;
-  padding: 4px 10px;
-  border: 1px solid var(--brand-color); border-radius: 4px;
-  background: var(--brand-tint); 
-  color: var(--brand-deep);
-  cursor: pointer;
-  font-size: 0.85em; font-family: inherit;
-  transition: all .15s;
+[data-feature-map] .fm-reset-all {
+margin-left: auto;
+padding: 4px 10px;
+border: 1px solid var(--brand-color); border-radius: 4px;
+background: var(--sys-bg-chip);
+color: var(--brand-color);
+cursor: pointer;
+font-size: 0.85em; font-family: inherit;
+transition: all .15s;
 }
-.fm-reset-all:hover:not(:disabled) { 
-  background: var(--brand-color); 
-  color: var(--brand-on-dark);
+[data-feature-map] .fm-reset-all:hover:not(:disabled) {
+background: var(--brand-color);
+color: var(--brand-on-dark);
 }
-.fm-reset-all:disabled { opacity: .4; cursor: default; }
-
+[data-feature-map] .fm-reset-all:disabled { opacity: .4; cursor: default; }
 
 /* ---- Сетка (Таблица) ---- */
-.fm-grid {
-  table-layout: fixed;
-  width: 100% !important;
-  max-width: 100% !important;
-  display: table !important;
-  margin-top: 8px;
-  border-collapse: collapse;
-  font-size: .85em;
+[data-feature-map] .fm-grid {
+table-layout: fixed;
+width: 100% !important;
+max-width: 100% !important;
+display: table !important;
+margin-top: 8px;
+border-collapse: collapse;
+font-size: .85em;
+background: var(--sys-bg) !important;
+}
+[data-feature-map] .fm-grid th:first-child,
+[data-feature-map] .fm-grid td:first-child {
+width: var(--fm-first-col-width);
 }
 
-.fm-grid th:first-child,
-.fm-grid td:first-child {
-  width: var(--fm-first-col-width);
+[data-feature-map] .fm-grid td {
+  position: relative;
 }
 
-/* Ячейки: светлый фон и четкие рамки */
-.fm-grid th, .fm-grid td {
-  border: 1px solid var(--brand-border);
-  padding: 0 !important;
-  min-width: 0 !important; 
-  vertical-align: middle; 
-  text-align: center;     
-  background: var(--brand-cell-bg);
-  overflow: hidden;
-  box-sizing: border-box;
-  transition: background .15s, opacity .15s;
+[data-feature-map] .fm-grid th,
+[data-feature-map] .fm-grid td {
+border: 1px solid var(--sys-border) !important;
+padding: 0 !important;
+padding-top: 1px !important;
+min-width: 0 !important;
+vertical-align: middle;
+text-align: center;
+background: var(--sys-bg) !important;
+overflow: hidden;
+box-sizing: border-box;
+transition: background .15s, opacity .15s;
+}
+[data-feature-map] .fm-grid tbody tr {
+height: var(--fm-row-height, 100px);
 }
 
-.fm-grid tbody tr {
-  height: var(--fm-row-height, 100px);
+/* Заголовки — системный стиль */
+[data-feature-map] .fm-grid thead th,
+[data-feature-map] .fm-grid tbody th {
+position: relative;
+background: var(--sys-bg-header) !important;
+color: var(--sys-text) !important;
+font-weight: 600;
+white-space: nowrap;
+}
+[data-feature-map] .fm-grid thead th {
+position: sticky;
+top: 0;
+z-index: 1;
+height: 44px;
 }
 
-.fm-grid thead th {
-  background: var(--brand-deep); 
-  color: var(--brand-on-dark);
-  font-weight: 500;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  height: 44px; 
-  padding: 0 !important;
-}
+/* Контент ячейки — padding для "воздуха" */
+[data-feature-map] .fm-cell-content {
+  position: absolute;
+  top: 1px;   /* сохраняем визуальный отступ, который раньше давал padding-top: 1px у td */
+  right: 0;
+  bottom: 0;
+  left: 0;
 
-.fm-grid tbody th {
-  background: var(--brand-tint); 
-  color: var(--brand-deep);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.fm-cell-content {
   display: grid;
   grid-template-columns: repeat(var(--fm-cell-cols, 1), minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
-  padding: var(--fm-cell-padding); 
-  gap: var(--fm-chip-gap);        
-  width: 100%;
-  height: 100%;
+  padding: 0 var(--fm-cell-padding);
+  gap: var(--fm-chip-gap);
   box-sizing: border-box;
   overflow: hidden;
+
+  /* height: 100%; width: 100%; — УБРАТЬ, они больше не нужны и мешают */
 }
 
-.fm-grid td.is-empty .fm-cell-content {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5em;
-  color: var(--brand-border);
+[data-feature-map] .fm-grid td.is-empty .fm-cell-content {
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 1.5em;
+color: var(--sys-border);
 }
 
-/* ---- Чипы модулей внутри сетки ---- */
-.fm-grid td .fm-chip {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* ---- Чипы модулей внутри ячеек ---- */
+[data-feature-map] .fm-grid td .fm-chip {
+  /* Многострочное обрезание с многоточием */
+  display: -webkit-box;
+  /*-webkit-box-orient: vertical;*/
+  -webkit-line-clamp: 3;
+  -webkit-box-pack: center;    /* вертикальное центрирование блока строк */
+  -webkit-box-align: center;   /* горизонтальное центрирование */
+  
+  height: 100%;                /* <-- ВЕРНУЛИ: растягиваем на всю высоту ячейки */
   width: 100%;
-  height: 100%;
   margin: 0;
-  padding: 0 4px;
-  border-radius: 0;
+  padding: 0 6px;
+  border-radius: 2px;
   font-size: 0.8em;
   text-align: center;
-  
-  background: var(--brand-chip-bg);
-  color: var(--brand-on-dark) !important; /* Белый текст на базовом терракотовом фоне */
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); 
-  
-  white-space: nowrap;     
-  overflow: hidden;        
-  text-overflow: ellipsis; 
-}
-
-/* Подсветка ячеек */
-.fm-grid td.is-highlight { background: #FDEBE7; }
-.fm-grid td.is-dimmed    { opacity: .15; filter: grayscale(1); }
-
-
-/* ---- Шапки (Layer / Family) ---- */
-.fm-hdr {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
-
-.fm-hdr-btn {
-  display: flex;      
-  align-items: center;
-  justify-content: center; 
-  width: 100%;
-  height: 100%;       
-  padding: 0 18px 0 8px; 
-  background: transparent;
-  border: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  user-select: none;
-  transition: background .15s, color .15s;
-  font-family: inherit;
-  
-  white-space: nowrap;
+  background: var(--sys-bg-chip) !important;
+  color: var(--sys-text) !important;
+  border: 1px solid transparent;
+  box-shadow: none;
+  white-space: wrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.fm-grid tbody th .fm-hdr-btn {
-  justify-content: flex-start;
-  text-align: left;
-}
-
-.fm-grid thead .fm-hdr-btn:hover { background: rgba(255,255,255,0.15); }
-.fm-grid thead .fm-hdr-btn.is-active { background: var(--brand-color); color: #fff; }
-
-.fm-grid tbody .fm-hdr-btn:hover { background: rgba(191, 54, 12, 0.12); }
-.fm-grid tbody .fm-hdr-btn.is-active { background: var(--brand-color); color: #fff; }
-
-.fm-hdr-btn:focus { outline: 2px solid var(--brand-color); outline-offset: -2px; }
-.fm-hdr-btn.is-peer   { outline: 2px solid var(--brand-color); outline-offset: -2px; }
-
-.fm-hdr-link {
-  position: absolute; 
-  top: 50%;
-  transform: translateY(-50%);
-  right: 4px;
-  font-size: 0.85em; 
-  color: var(--brand-color) !important;
+  transition: background .15s, color .15s, border-color .15s;
   text-decoration: none !important;
-  padding: 2px; 
-  line-height: 1;
-  opacity: 0.7;
-  z-index: 2;
-}
-.fm-hdr-link:hover { opacity: 1; }
-
-.fm-grid thead .fm-hdr-link { color: var(--brand-on-dark) !important; }
-
-/* ==========================================
-   СОСТОЯНИЯ ПРИ ФИЛЬТРАЦИИ
-   ========================================== */
-
-/* 1. Серый цвет для отфильтрованных ячеек */
-.fm-grid td.is-dimmed {
-  background: #F0F0F0 !important; 
-  opacity: 1 !important;          
-}
-.fm-grid td.is-dimmed .fm-cell-content {
-  opacity: 0.05 !important;       
-  filter: grayscale(1);
 }
 
-/* 2. Предпросмотр ячейки */
-.fm-grid td.is-cell-preview-add {
-  background: #FDF2F0 !important; 
+[data-feature-map] .fm-grid td .fm-chip:hover {
+color: var(--brand-color) !important;
+border-color: var(--brand-color);
 }
 
-/* 3. Подсвеченный чип (МОДУЛЬ ОСТАЕТСЯ) — более яркий красно-оранжевый */
-.fm-grid td .fm-chip.is-highlight {
-  background: #E65100 !important; /* Ярче базового #BF360C */
-  color: var(--brand-on-dark) !important; 
-  border: none !important;
-  box-shadow: 0 0 4px rgba(230, 81, 0, 0.5) !important;
-  opacity: 1 !important;
+[data-feature-map] .fm-grid td .fm-chip:active {
+background: var(--brand-color) !important;
+color: var(--brand-on-dark) !important;
+border-color: var(--brand-color);
 }
 
-/* 4. Чип, который ДОБАВИТСЯ при клике (пунктирная рамка) */
-.fm-grid td .fm-chip.is-preview-add {
-  background: transparent !important;
-  color: var(--brand-color) !important;
-  border: 2px dashed var(--brand-color) !important;
-  box-shadow: none !important;
+[data-feature-map] .fm-grid td .fm-chip.is-highlight {
+background: var(--sys-bg-chip) !important;
+color: var(--brand-color) !important;
+border-color: var(--brand-color) !important;
+box-shadow: 0 0 4px var(--highlight-glow) !important;
+opacity: 1 !important;
 }
 
-/* 5. Чип, который ИСЧЕЗНЕТ при клике */
-.fm-grid td .fm-chip.is-preview-drop {
-  background: transparent !important;
-  color: #999 !important;
-  border: 1px dashed #CCC !important;
-  box-shadow: none !important;
-  opacity: 0.4;
+[data-feature-map] .fm-grid td .fm-chip.is-preview-add {
+background: transparent !important;
+color: var(--brand-color) !important;
+border: 2px dashed var(--brand-color) !important;
+box-shadow: none !important;
 }
 
-/* 6. Отфильтрованные чипы */
-.fm-grid td .fm-chip.is-dimmed {
-  opacity: 0.15 !important;
+[data-feature-map] .fm-grid td .fm-chip.is-preview-drop {
+background: transparent !important;
+color: var(--brand-dimmed-text) !important;
+border: 1px dashed var(--brand-dimmed-border) !important;
+box-shadow: none !important;
+opacity: 0.4;
 }
 
-/* ==========================================
-   ПОДСВЕТКА ЯЧЕЙКИ ПРИ НАВЕДЕНИИ (HOVER)
-   ========================================== */
-
-/* 1. Плавный переход фона ячейки */
-.fm-grid td {
-  transition: background-color .15s ease-in-out, opacity .15s;
+[data-feature-map] .fm-grid td .fm-chip.is-dimmed {
+opacity: 0.15 !important;
 }
 
-/* 2. Подсветка ячейки при наведении на саму ячейку или на чип внутри нее */
-.fm-grid td:hover,
-.fm-grid td:has(.fm-chip:hover) {
-  /* Мягкая подложка с использованием акцентного цвета */
-  background-color: color-mix(in srgb, var(--brand-color) 15%, var(--brand-cell-bg)) !important;
-  cursor: pointer;
+/* ---- Шапки (Layer / Family) ---- */
+[data-feature-map] .fm-hdr {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    /* width: 100%; и height: 100%; — УБРАТЬ, они больше не нужны */
 }
 
-/* 3. Небольшое усиление/акцент для самого чипа при ховере */
-.fm-grid td .fm-chip:hover {
-  filter: brightness(1.1);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
-  transform: translateY(-1px);
+[data-feature-map] .fm-hdr-btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    
+    /* width: 100%; и height: 100%; — УБРАТЬ */
+    
+    padding: 0 18px 0 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    user-select: none;
+    transition: color .15s, border-color .15s, background .15s;
+    font-family: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
+}
+
+[data-feature-map] .fm-grid tbody th .fm-hdr-btn {
+justify-content: flex-start;
+text-align: left;
+}
+
+[data-feature-map] .fm-grid thead .fm-hdr-btn:hover,
+[data-feature-map] .fm-grid tbody .fm-hdr-btn:hover {
+color: var(--brand-color) !important;
+background: transparent !important;
+border-color: var(--brand-color);
+}
+
+[data-feature-map] .fm-hdr-btn:not(:hover):not(.is-active):not(.is-peer):not(:active) {
+border-color: transparent !important;
+}
+
+[data-feature-map] .fm-grid thead .fm-hdr-btn:active,
+[data-feature-map] .fm-grid tbody .fm-hdr-btn:active,
+[data-feature-map] .fm-grid thead .fm-hdr-btn.is-active,
+[data-feature-map] .fm-grid tbody .fm-hdr-btn.is-active {
+background: var(--brand-color) !important;
+color: var(--brand-on-dark) !important;
+border-color: var(--brand-color);
+}
+
+[data-feature-map] .fm-hdr-btn:focus { outline: 2px solid var(--brand-color); outline-offset: -2px; }
+
+[data-feature-map] .fm-hdr-btn.is-peer {
+border-color: var(--brand-color) !important;
+color: var(--brand-color) !important;
+outline: none;
+}
+
+[data-feature-map] .fm-hdr-link {
+position: absolute;
+top: 50%;
+transform: translateY(-50%);
+right: 4px;
+font-size: 0.85em;
+color: var(--brand-color) !important;
+text-decoration: none !important;
+padding: 2px;
+line-height: 1;
+opacity: 0.7;
+z-index: 2;
+}
+[data-feature-map] .fm-hdr-link:hover { opacity: 1; }
+
+[data-feature-map] .fm-hdr-btn.is-active + .fm-hdr-link,
+[data-feature-map] .fm-hdr-btn:active + .fm-hdr-link {
+color: var(--brand-on-dark) !important;
+opacity: 0.9;
+}
+
+/* ---- Состояния ячеек при фильтрации ---- */
+[data-feature-map] .fm-grid td.is-dimmed {
+background: var(--sys-bg-dimmed) !important;
+opacity: 1 !important;
+}
+
+/* Оставляем контент полностью видимым, но сам фон ячейки уже затемняется через --sys-bg-dimmed */
+[data-feature-map] .fm-grid td.is-dimmed .fm-cell-content {
+    opacity: 1 !important;
+}
+
+/* Стили для чипсов, которые попали под фильтр (внутри сетки и в верхней полосе) */
+[data-feature-map] .fm-grid td.is-dimmed .fm-chip,
+[data-feature-map] .fm-chip.is-dimmed {
+    background: transparent !important;
+    color: var(--brand-dimmed-text) !important;
+    border-color: var(--brand-dimmed-border) !important;
+    box-shadow: none !important;
+    opacity: 1 !important; /* Перебиваем старый opacity: .15, если он был в полосе */
+}
+
+/* Запрещаем чипсу подсвечиваться при наведении, если он "неактивен" (затемнен) */
+[data-feature-map] .fm-grid td.is-dimmed .fm-chip:hover,
+[data-feature-map] .fm-chip.is-dimmed:hover {
+    color: var(--brand-dimmed-text) !important;
+    border-color: var(--brand-dimmed-border) !important;
+    background: transparent !important;
+}
+
+
+[data-feature-map] .fm-grid td.is-cell-preview-add {
+background: var(--sys-bg-preview) !important;
 }

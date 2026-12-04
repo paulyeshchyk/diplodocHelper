@@ -44,6 +44,9 @@
   },
   "editor.codeActionsOnSave": {},
   "files.exclude": {
+    "**/page-legend.md": true,
+    "**/modules.md": true,
+    "coverage": true,
     "**/docs/_generated": true,
     "**/build": true,
     "**/.temp_convert": true,
@@ -57,6 +60,7 @@
     "**/.DS_Store": true,
     "**/node_modules": true,
     "**/*.js.map": true,
+    "tmp": true,
   },
   "[markdown]": {
     "editor.wordWrap": "off",

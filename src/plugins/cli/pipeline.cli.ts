@@ -1,7 +1,7 @@
 // plugins/cli/pipeline.cli.ts
 
 import * as path from 'node:path';
-import { initLogger, getLogger } from '../utils/logger/index.ts';
+import { getLogger, initLogger } from '../utils/logger/index.ts';
 import { createRegistry } from './modules.ts';
 import { findProjectRoot, resolveConfigPath } from './paths.ts';
 import { extractFlag, hasFlag } from './pipeline.cli.args.ts';
@@ -68,7 +68,14 @@ export async function runPipelineCli(argv: string[]): Promise<void> {
   }
 
   const registry = createRegistry();
-  const result = await runPipeline(pipeline, registry, {
+  const effectivePipeline = {
+    ...pipeline,
+    common: {
+      projectRoot,
+      ...pipeline.common,
+    },
+  };
+  const result = await runPipeline(effectivePipeline, registry, {
     stage: stageRaw as 'pre' | 'build' | 'post' | 'all',
     projectRoot,
   });

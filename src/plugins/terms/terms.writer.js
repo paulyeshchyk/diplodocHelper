@@ -248,8 +248,20 @@ class TermsIndexWriter {
      */
     getSortedEntries() {
         return Object.values(this.termMap).sort((a, b) =>
-            a.term.localeCompare(b.term, this.lang, { sensitivity: 'base' })
+            this.localeCompare(a, b)
         );
+    }
+
+    localeCompare(a, b) {
+        try {
+            const res = a.term.localeCompare(b.term, this.lang, { sensitivity: 'base' });
+            return res;
+        } catch (e) {
+            const msg = e instanceof Error ? e.message : String(e);
+            console.error(`❌ [terms] Ошибка обработки`, msg);
+
+            return 0;
+        }
     }
 
     /**
@@ -275,30 +287,36 @@ class TermsIndexWriter {
         let currentLetter = '';
 
         for (const entry of sortedEntries) {
-            const letter = entry.term.charAt(0).toUpperCase();
+            if (!entry.term)
+                continue;
+            try {
+                const letter = entry.term.charAt(0).toUpperCase();
 
-            if (letter !== currentLetter) {
-                const needsBlank = lines.length > 0 && lines[lines.length - 1] !== '';
-                lines.push(...TermMarkdownRenderer.renderLetterHeading(letter, needsBlank));
-                currentLetter = letter;
-            }
-
-            lines.push(
-                ...TermMarkdownRenderer.renderEntryDefinition(entry, {
-                    showWarnings: this.showWarnings,
-                    noDictWarning: this.labels.noDictWarning,
-                })
-            );
-
-            if (entry.rank === 0) {
-                if (this.showUnused) {
-                    lines.push(...TermMarkdownRenderer.renderUnusedBlock(this.labels.unusedText));
+                if (letter !== currentLetter) {
+                    const needsBlank = lines.length > 0 && lines[lines.length - 1] !== '';
+                    lines.push(...TermMarkdownRenderer.renderLetterHeading(letter, needsBlank));
+                    currentLetter = letter;
                 }
+
+                lines.push(
+                    ...TermMarkdownRenderer.renderEntryDefinition(entry, {
+                        showWarnings: this.showWarnings,
+                        noDictWarning: this.labels.noDictWarning,
+                    })
+                );
+
+                if (entry.rank === 0) {
+                    if (this.showUnused) {
+                        lines.push(...TermMarkdownRenderer.renderUnusedBlock(this.labels.unusedText));
+                    }
+                    continue;
+                }
+
+                const occurrenceLines = TermOccurrenceBuilder.buildLines(entry.term, entry.pages, this.lang);
+                lines.push(...TermMarkdownRenderer.renderOccurrencesCut(this.labels.cutTitle, occurrenceLines));
+            } catch (e) {
                 continue;
             }
-
-            const occurrenceLines = TermOccurrenceBuilder.buildLines(entry.term, entry.pages, this.lang);
-            lines.push(...TermMarkdownRenderer.renderOccurrencesCut(this.labels.cutTitle, occurrenceLines));
         }
 
         return lines;

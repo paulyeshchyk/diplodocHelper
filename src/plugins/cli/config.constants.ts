@@ -16,6 +16,7 @@ export const DEFAULT_COMMON_ARGS: ReadonlyArray<ArgSpec> = [
   { name: 'docsProjectRoot', flag: '--docsProjectRoot', type: 'string', description: '(legacy alias)' },
   { name: 'docsDir', flag: '--docs-dir', type: 'string', description: 'Override DOCS_DIR' },
   { name: 'docsDir', flag: '--docsDir', type: 'string', description: '(legacy alias)' },
+  { name: 'docsDir', flag: '--docs-root', type: 'string', description: '(alias for docsDir)' },
   { name: 'generatedDir', flag: '--generated-dir', type: 'string', description: 'Override GENERATED_DIR' },
   { name: 'generatedDir', flag: '--generatedDir', type: 'string', description: '(legacy alias)' },
   { name: 'buildDir', flag: '--build-dir', type: 'string', description: 'Корень сборки' },
