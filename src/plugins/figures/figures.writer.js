@@ -158,7 +158,7 @@ function writeFigureList(outputDir, figures, lang) {
     const container =
         `<div class="figures-container" data-view="list">\n` + tableHtml + '\n' + gridHtml + '\n' + `</div>`;
 
-    const md = `---\ntitle: ${title}\nsectionType: Page\n---\n\n` + `# ${title}\n\n${switcher}\n\n${container}\n`;
+    const md = `---\ntitle: ${title}\nsectionType: Page\narm: arm-writer\n---\n\n` + `# ${title}\n\n${switcher}\n\n${container}\n`;
 
     fs.writeFileSync(path.join(outputDir, 'index.md'), md, 'utf8');
     fs.writeFileSync(path.join(outputDir, 'toc.yaml'), `title: ${title}\nhref: index.md\n`, 'utf8');

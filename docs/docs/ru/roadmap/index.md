@@ -1,6 +1,7 @@
 ---
 title: Планы
 sectionType: Page
+arm: arm-writer
 ---
 
 {% list tabs %}

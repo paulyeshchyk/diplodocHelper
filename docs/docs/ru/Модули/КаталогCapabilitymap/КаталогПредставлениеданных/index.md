@@ -27,3 +27,5 @@ JSON → Markdown. Универсальные конвертеры, у кото�
 Пока каталог — 1 модуль. По мере появления `json-to-yaml`, `json-to-list`, `json-to-mermaid` — попадают сюда. Критерий: вход — плоский JSON-массив объектов, выход — самостоятельный Markdown-артефакт. Всё, что имеет собственную бизнес-логику (Gantt, секции, индексы) — остаётся в своих capability.
 
 {% include [modules](./modules.md) %}
+
+{% include [legend](./page-legend.md) %}

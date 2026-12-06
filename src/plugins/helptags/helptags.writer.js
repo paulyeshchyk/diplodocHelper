@@ -11,7 +11,7 @@ const path = require('path');
  * @param {string} title
  */
 function writeHelptagsIndex(outputDir, sortedTags, helptagMap, lang, title) {
-    let mdContent = ['---', `title: ${title}`, `sectionType: Page`, '---', '', `# ${title}`, ''].join('\n');
+    let mdContent = ['---', `title: ${title}`, `sectionType: Page`, `arm: arm-writer`, '---', '', `# ${title}`, ''].join('\n');
     let currentLetter = '';
 
     for (const tag of sortedTags) {

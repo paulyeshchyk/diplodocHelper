@@ -14,3 +14,5 @@ sectionType: Page
 * [ru](../known-issues-summary.md) — <span class="dl-abbr-occ-list"><a class="dl-abbr-occ" href="/ru/known-issues-summary.html#abbr-iso-1">[1]</a></span>
 
 {% endcut %}
+
+{% include [legend](./page-legend.md) %}

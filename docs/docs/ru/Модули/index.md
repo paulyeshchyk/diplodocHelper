@@ -168,3 +168,5 @@ flowchart TB
 - [Семейство (family)](./Семействоfamily/index.md) — модули в парах и цепочках.
 - [Реестр модулей](Registry/index.html#naznachenie) — плоский список 50 модулей.
 - [Соглашения](../Соглашения/index.md) — формат статей, ID-схема, оформление.
+
+{% include [legend](./page-legend.md) %}

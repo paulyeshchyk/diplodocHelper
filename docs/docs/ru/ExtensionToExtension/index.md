@@ -245,3 +245,5 @@ export function deactivate() {
 1. Создайте `api.ts` в `diplodochelper` и верните объект из `activate`.
 2. Постепенно заменяйте в этом объекте `executeCommand` на прямые вызовы `await module.load().run(...)`, по мере того как вы мигрируете команды в `plugins/`.
 3. Скопируйте интерфейс в `diplodoc-toc-tree` и обновите `extension.ts` по образцу выше.
+
+{% include [legend](./page-legend.md) %}

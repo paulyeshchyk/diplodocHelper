@@ -111,3 +111,5 @@ flowchart TB
 - [Каталог (Capability map)](../КаталогCapabilitymap/index.md) — 11 capability.
 - [Семейство (family)](../Семействоfamily/index.md) — модули в парах.
 - [Реестр](../Registry/index.md#naznachenie) — плоский список.
+
+{% include [legend](./page-legend.md) %}

@@ -346,7 +346,7 @@ function writeTailFile(outputDir, tailMeta, contextMap, lang) {
         a.localeCompare(b, isRu ? 'ru' : 'en', { sensitivity: 'base' })
     );
 
-    let md = `---\ntitle: ${title}\nsectionType: Page\n---\n\n# ${title}\n\n`;
+    let md = `---\ntitle: ${title}\nsectionType: Page\narm: arm-writer\n---\n\n# ${title}\n\n`;
     if (isRu) {
         md += `Контексты, встречающиеся реже ${pivot} раз (всего ${terms.length}).\n\n`;
     } else {

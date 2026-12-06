@@ -85,7 +85,7 @@ function cleanupRoadmapPages(docsRoot) {
         // 3. Очищаем/перезаписываем страницу index.md
         if (fs.existsSync(indexPath)) {
             const title = lang === 'ru' ? 'Планы' : 'Roadmap';
-            const emptyContent = `---\ntitle: ${title}\nsectionType: Page\n---\n\n*Данные временно недоступны.*`;
+            const emptyContent = `---\ntitle: ${title}\nsectionType: Page\narm: arm-writer\n---\n\n*Данные временно недоступны.*`;
 
             fs.writeFileSync(indexPath, emptyContent, 'utf8');
             console.warn(`[${lang}] Страница Roadmap сброшена: ${indexPath}`);
@@ -167,7 +167,7 @@ async function runGeneration(options) {
         const tabsMarkup = generateTabsMarkup({ tabs, selectedIndex: 0 });
 
         const title = lang === 'ru' ? 'Планы' : 'Roadmap';
-        const frontmatter = `---\ntitle: ${title}\nsectionType: Page\n---\n\n`;
+        const frontmatter = `---\ntitle: ${title}\nsectionType: Page\narm: arm-writer\n---\n\n`;
         const content = frontmatter + tabsMarkup;
 
         const indexPath = path.join(outputDir, 'index.md');

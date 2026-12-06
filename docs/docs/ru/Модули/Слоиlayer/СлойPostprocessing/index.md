@@ -29,3 +29,5 @@ pureTitle: Слой. Post-processing
 ## Состав
 
 {% include [modules](./modules.md) %}
+
+{% include [legend](./page-legend.md) %}

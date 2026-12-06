@@ -8,3 +8,5 @@ sectionIndex: ""
 ### Модули {#fam-kommentarii_polzovateley}
 
 {% include [modules](./modules.md) %}
+
+{% include [legend](./page-legend.md) %}

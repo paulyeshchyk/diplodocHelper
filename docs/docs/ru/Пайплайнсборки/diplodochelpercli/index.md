@@ -4,3 +4,5 @@ sectionType: Page
 pureTitle: diplodoc-helper-cli
 sectionIndex: ""
 ---
+
+{% include [legend](./page-legend.md) %}

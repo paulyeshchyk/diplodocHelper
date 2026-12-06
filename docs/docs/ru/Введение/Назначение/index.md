@@ -19,3 +19,5 @@ treemap-beta
 
 classDef class1 fill:red,color:blue,stroke:#FFD600;
 ```
+
+{% include [legend](./page-legend.md) %}

@@ -33,3 +33,5 @@ sectionIndex: ""
 <small>
 <font color="blue"><sup>1</sup></font> Среднее время чтения рассчитано из расчета ~2500 байт кириллического текста в <a href="bytescounter.html" style="color: inherit !important; text-decoration: none !important; cursor: text !important;">минуту</a>.
 </small>
+
+{% include [legend](./page-legend.md) %}

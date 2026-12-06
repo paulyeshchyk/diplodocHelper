@@ -32,3 +32,5 @@ pureTitle: Слой. Pre-processing
 ## Состав
 
 {% include [modules](./modules.md) %}
+
+{% include [legend](./page-legend.md) %}

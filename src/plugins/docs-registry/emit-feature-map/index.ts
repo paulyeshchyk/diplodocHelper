@@ -299,6 +299,7 @@ export async function runEmitFeatureMap(
     const md = `---
 title: ${cfg.title}
 sectionType: ${cfg.sectionType}
+arm: arm-writer
 ---
 
 # ${cfg.title}

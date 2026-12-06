@@ -1,257 +1,335 @@
 // @ts-nocheck
 
-// TODO(step-3): функции ниже дублируют FeatureMap_Filter_Engine.ts.
-// При переходе client.js → client.ts (через esbuild-бандл) заменить:
-//   attrsOf(chip)          → FeatureMap_Filter_Engine.attrsOf(chip.dataset)
-//   needs(k)               → FeatureMap_Filter_Engine.needs(state, k)
-//   chipMatches(chip)      → (удалить, dead code)
-//   anyActive()            → FeatureMap_Filter_Engine.anyActive(state)
-//   inline chip-class      → FeatureMap_Filter_Engine.computeChipClass(attrs, state)
-//   inline cell-class      → FeatureMap_Filter_Engine.computeCellClass(attrs[], state)
-//   inline counter         → FeatureMap_Filter_Engine.computeVisibility(attrs[], state)
-// Контракт зафиксирован тестами 57.3#01..#27.
-
 (function () {
-  function init() {
-    var root = document.querySelector('[data-feature-map]');
-    if (!root) {
-      // Diplodoc (React) ещё не отрисовал таблицу — ждём
-      return false;
+  'use strict';
+
+  // =========================================================================
+  // 1. STATE — Единственный источник правды (данные)
+  // =========================================================================
+  const State = {
+    STRIPS: [],
+    selected: {}, // { [dim]: { include: Set, exclude: Set } }
+    hovered: {},  // { [dim]: string | null }
+    compactMode: false,
+  };
+
+  // =========================================================================
+  // 2. DOM — Кэш DOM-элементов и их инициализация
+  // =========================================================================
+  const Dom = {
+    root: null,
+    grid: null,
+    filterChips: [],
+    moduleChips: [],
+    cells: [],
+    counterEl: null,
+    resetBtn: null,
+
+    init: function () {
+      this.root = document.querySelector('[data-feature-map]');
+      if (!this.root) return false;
+      
+      // Защита от повторного запуска
+      if (this.root.dataset.fmInit === '1') return true;
+      this.root.dataset.fmInit = '1';
+
+      this.grid = this.root.querySelector('[data-modules]');
+      if (!this.grid) return false;
+
+      this.filterChips = this.root.querySelectorAll('[data-strip][data-value]');
+      this.moduleChips = this.grid.querySelectorAll('.fm-chip');
+      this.cells = this.grid.querySelectorAll('td');
+      this.counterEl = this.root.querySelector('.fm-counter');
+      this.resetBtn = this.root.querySelector('.fm-reset-all');
+
+      return true;
     }
+  };
 
-    // Защита от повторного запуска, если скрипт вызовется ещё раз
-    if (root.dataset.fmInit === '1') return true;
-    root.dataset.fmInit = '1';
-
-    console.log('[feature-map] root found, initializing...');
-
-    // Phase B: измерения из data-dims на root. Fallback — legacy 4 для
-    // старого закешированного HTML без data-dims.
-    var STRIPS = (root.dataset.dims || '')
-      .split(',')
-      .map(function (s) { return s.trim(); })
-      .filter(Boolean);
-    if (STRIPS.length === 0) {
-      STRIPS = ['actor', 'capability', 'layer', 'family'];
-    }
-
-    var selected = {}, hovered = {};
-    STRIPS.forEach(function (k) { selected[k] = new Set(); hovered[k] = null; });
-
-    var filterChips = root.querySelectorAll('[data-strip][data-value]');
-    var grid = root.querySelector('[data-modules]');
-    if (!grid) {
-      console.warn('[feature-map] grid [data-modules] not found inside root');
-      return true; // root есть, но таблицы нет — значит что-то не так с HTML
-    }
-
-    var moduleChips = grid.querySelectorAll('.fm-chip');
-    var cells = grid.querySelectorAll('td');
-    var counterEl = root.querySelector('.fm-counter');
-    var resetBtn = root.querySelector('.fm-reset-all');
-
-    // --- Расчёт высоты и колонок для "Таблицы Менделеева" ---
-    var maxRows = 1;
-    cells.forEach(function (td) {
-      var chips = td.querySelectorAll('.fm-chip');
-      var count = chips.length;
-
-      if (count > 0) {
-        // Строим квадрат: сколько колонок нужно?
-        var cols = Math.ceil(Math.sqrt(count));
-        // Сколько рядов получится при таком количестве колонок?
-        var rows = Math.ceil(count / cols);
-
-        // Записываем количество колонок в CSS-переменную для этой конкретной ячейки
-        td.style.setProperty('--fm-cell-cols', cols);
-
-        if (rows > maxRows) maxRows = rows;
+  // =========================================================================
+  // 3. UTILS — Вспомогательные функции
+  // =========================================================================
+  const Utils = {
+    attrsOf: function (chip) {
+      let source = null;
+      if (chip.dataset.attrs) {
+        try { source = JSON.parse(chip.dataset.attrs); } catch (e) { source = null; }
       }
-    });
+      if (!source) source = {};
+      
+      const result = {};
+      for (let i = 0; i < State.STRIPS.length; i++) {
+        const k = State.STRIPS[i];
+        const v = source[k];
+        result[k] = Array.isArray(v) ? v : [];
+      }
+      return result;
+    }
+  };
 
-    function updateStripCounts() {
-      // 1. Собираем видимые модули
-      var visibleModules = [];
-      moduleChips.forEach(function (c) {
-        var a = attrsOf(c);
-        var mSel = true, mHov = true;
-        for (var i = 0; i < STRIPS.length; i++) {
-          var k = STRIPS[i];
-          if (selected[k].size) {
-            selected[k].forEach(function (x) {
-              if (a[k].indexOf(x) < 0) mSel = false;
-            });
-          }
-          if (hovered[k]) {
-            if (a[k].indexOf(hovered[k]) < 0) mHov = false;
-          }
+  // =========================================================================
+  // 4. LAYOUT — Геометрия таблицы и обрезка текста (Line Clamp)
+  // =========================================================================
+  const Layout = {
+    calculateRowHeights: function () {
+      let maxRows = 1;
+      Dom.cells.forEach(function (td) {
+        const chips = td.querySelectorAll('.fm-chip');
+        const count = chips.length;
+        if (count > 0) {
+          const cols = Math.ceil(Math.sqrt(count));
+          const rows = Math.ceil(count / cols);
+          td.style.setProperty('--fm-cell-cols', cols);
+          if (rows > maxRows) maxRows = rows;
         }
-        if (mSel && mHov) visibleModules.push(a);
+      });
+      
+      const rowHeight = Math.max(60, maxRows * 26 + 10);
+      Dom.root.style.setProperty('--fm-row-height', rowHeight + 'px');
+    },
+
+    applyChipLineClamp: function () {
+      void Dom.root.offsetHeight; // Форсируем reflow
+
+      Dom.cells.forEach(function (td) {
+        const chipsInCell = td.querySelectorAll('.fm-chip');
+        const count = chipsInCell.length;
+        if (!count) return;
+
+        const cols = Math.ceil(Math.sqrt(count));
+        const rows = Math.ceil(count / cols);
+        const content = td.querySelector('.fm-cell-content') || td;
+        const cellH = content.clientHeight;
+        if (!cellH) return;
+
+        const gap = 1;
+        const availablePerChip = (cellH - (rows - 1) * gap) / rows;
+
+        chipsInCell.forEach(function (chip) {
+          let textEl = chip.querySelector('.fm-chip-text');
+          
+          // Оборачиваем текст при первом запуске
+          if (!textEl) {
+            const fullText = chip.textContent.trim();
+            chip.textContent = '';
+            textEl = document.createElement('span');
+            textEl.className = 'fm-chip-text';
+            textEl.textContent = fullText;
+            chip.appendChild(textEl);
+            chip.dataset.fullText = fullText;
+            chip.title = fullText;
+          }
+
+          const style = window.getComputedStyle(textEl);
+          let lh = parseFloat(style.lineHeight);
+          if (isNaN(lh) || style.lineHeight === 'normal') {
+            const fs = parseFloat(style.fontSize) || 12;
+            lh = fs * 1.25;
+          }
+
+          const maxLines = Math.max(1, Math.floor(availablePerChip / lh));
+          textEl.style.setProperty('-webkit-line-clamp', maxLines);
+          textEl.style.setProperty('line-clamp', maxLines);
+        });
+      });
+    }
+  };
+
+  // =========================================================================
+  // 5. FILTER ENGINE — Логика сопоставления и компактного вида
+  // =========================================================================
+  const FilterEngine = {
+    matchesFilters: function (attrs, useHover) {
+      for (let i = 0; i < State.STRIPS.length; i++) {
+        const k = State.STRIPS[i];
+        const s = State.selected[k];
+
+        // 1. Include (Должен содержать ВСЕ выбранные)
+        if (s.include.size) {
+          let ok = true;
+          s.include.forEach(function (x) { if (attrs[k].indexOf(x) < 0) ok = false; });
+          if (!ok) return false;
+        }
+
+        // 2. Exclude (Не должен содержать НИ ОДНОГО исключенного)
+        if (s.exclude.size) {
+          let hasExcluded = false;
+          s.exclude.forEach(function (x) { if (attrs[k].indexOf(x) >= 0) hasExcluded = true; });
+          if (hasExcluded) return false;
+        }
+
+        // 3. Hover (Временный фильтр, если разрешен)
+        if (useHover && State.hovered[k]) {
+          if (attrs[k].indexOf(State.hovered[k]) < 0) return false;
+        }
+      }
+      return true;
+    },
+
+    applyCompactView: function () {
+      const kept = new Set();
+      
+      Dom.moduleChips.forEach(function (chip) {
+        // ВАЖНО: useHover = false, чтобы таблица не прыгала при наведении
+        if (FilterEngine.matchesFilters(Utils.attrsOf(chip), false)) {
+          kept.add(chip);
+        }
       });
 
-      // 2. Пересчитываем и обновляем чипсы
-      filterChips.forEach(function (chip) {
-        var dim = chip.dataset.strip;
-        var val = chip.dataset.value;
-        var count = 0;
+      // Скрываем строки
+      const bodyRows = Dom.grid.querySelectorAll('tbody tr');
+      bodyRows.forEach(function (tr) {
+        let hasKept = false;
+        tr.querySelectorAll('.fm-chip').forEach(function (c) {
+          if (kept.has(c)) hasKept = true;
+        });
+        tr.classList.toggle('fm-compact-hidden', !hasKept);
+      });
+
+      // Скрываем колонки
+      const headerRow = Dom.grid.querySelector('thead tr');
+      if (!headerRow) return;
+
+      const colCount = headerRow.children.length;
+      const colHasKept = new Array(colCount).fill(false);
+      colHasKept[0] = true; // Первый столбец (заголовки строк) всегда виден
+
+      bodyRows.forEach(function (tr) {
+        const cells = tr.children;
+        for (let i = 1; i < cells.length; i++) {
+          cells[i].querySelectorAll('.fm-chip').forEach(function (c) {
+            if (kept.has(c)) colHasKept[i] = true;
+          });
+        }
+      });
+
+      for (let i = 1; i < colCount; i++) {
+        const hidden = !colHasKept[i];
+        if (headerRow.children[i]) {
+          headerRow.children[i].classList.toggle('fm-compact-hidden', hidden);
+        }
+        bodyRows.forEach(function (tr) {
+          if (tr.children[i]) {
+            tr.children[i].classList.toggle('fm-compact-hidden', hidden);
+          }
+        });
+      }
+    },
+
+    clearCompactView: function () {
+      Dom.grid.querySelectorAll('.fm-compact-hidden').forEach(function (el) {
+        el.classList.remove('fm-compact-hidden');
+      });
+    }
+  };
+
+  // =========================================================================
+  // 6. VIEW — Отрисовка (Render) и обновление интерфейса
+  // =========================================================================
+  const View = {
+    updateStripCounts: function () {
+      const visibleModules = [];
+      Dom.moduleChips.forEach(function (c) {
+        if (FilterEngine.matchesFilters(Utils.attrsOf(c), !State.compactMode)) {
+          visibleModules.push(Utils.attrsOf(c));
+        }
+      });
+
+      Dom.filterChips.forEach(function (chip) {
+        const dim = chip.dataset.strip;
+        const val = chip.dataset.value;
+        let count = 0;
 
         visibleModules.forEach(function (a) {
           if (a[dim] && a[dim].indexOf(val) >= 0) count++;
         });
 
-        var countEl = chip.querySelector('.fm-chip-count');
-        if (countEl) {
-          countEl.textContent = count;
-        }
+        const countEl = chip.querySelector('.fm-chip-count');
+        if (countEl) countEl.textContent = count;
 
-        // 3. Управляем состояниями и событиями
-        if (count === 0) {
+        const isSelected = State.selected[dim].include.has(val) || State.selected[dim].exclude.has(val);
+
+        if (count === 0 && !isSelected) {
           chip.style.opacity = '0.4';
-          chip.style.pointerEvents = 'none';  // Отключаем события
+          chip.style.pointerEvents = 'none';
           chip.style.cursor = 'default';
-
-          // Защита от "зависшего" ховера
-          if (hovered[dim] === val) {
-            hovered[dim] = null;
-          }
+          if (State.hovered[dim] === val) State.hovered[dim] = null;
         } else {
           chip.style.opacity = '1';
-          chip.style.pointerEvents = 'auto';  // ВОССТАНАВЛИВАЕМ события
+          chip.style.pointerEvents = 'auto';
           chip.style.cursor = 'pointer';
         }
       });
-    }
+    },
 
+    updateCounter: function () {
+      if (!Dom.counterEl) return;
+      const total = Dom.moduleChips.length;
 
-    // Высота строки: примерно 24px на один ряд чипов + отступы (минимум 60px)
-    var rowHeight = Math.max(60, maxRows * 26 + 10);
-    root.style.setProperty('--fm-row-height', rowHeight + 'px');
-    // ---------------------------------------------
+      let hasSelected = false, hasHovered = false;
+      State.STRIPS.forEach(function (k) {
+        if (State.selected[k].include.size || State.selected[k].exclude.size) hasSelected = true;
+        if (State.hovered[k]) hasHovered = true;
+      });
 
-    console.log('[feature-map] found: filterChips=' + filterChips.length +
-      ' moduleChips=' + moduleChips.length +
-      ' cells=' + cells.length +
-      ' (row height: ' + rowHeight + 'px)');
-
-    function attrsOf(chip) {
-      // Phase C: source of truth — data-attrs (JSON). Legacy individual
-      // data-actor/cap/layer/family больше не генерируются — fallback
-      // удалён. На старом закешированном HTML чип получит пустые attrs
-      // и просто не будет участвовать в фильтрации по hover/selected
-      // (сетка и strips при этом рендерятся).
-      var source = null;
-      if (chip.dataset.attrs) {
-        try { source = JSON.parse(chip.dataset.attrs); }
-        catch (e) { source = null; }
-      }
-      if (!source) source = {};
-      var result = {};
-      for (var i = 0; i < STRIPS.length; i++) {
-        var k = STRIPS[i];
-        var v = source[k];
-        result[k] = Array.isArray(v) ? v : [];
-      }
-      return result;
-    }
-
-
-    function needs(k) {
-      var s = new Set(selected[k]);
-      if (hovered[k]) s.add(hovered[k]);
-      return s;
-    }
-
-    function chipMatches(chip) {
-      var a = attrsOf(chip);
-      for (var i = 0; i < STRIPS.length; i++) {
-        var k = STRIPS[i];
-        var need = needs(k);
-        if (!need.size) continue;
-        var have = a[k], ok = true;
-        need.forEach(function (x) { if (have.indexOf(x) < 0) ok = false; });
-        if (!ok) return false;
-      }
-      return true;
-    }
-
-    function anyActive() {
-      for (var i = 0; i < STRIPS.length; i++) {
-        if (selected[STRIPS[i]].size || hovered[STRIPS[i]]) return true;
-      }
-      return false;
-    }
-
-    function updateCounter() {
-      if (!counterEl) return;
-      var total = moduleChips.length;
-
-      var hasSelected = false, hasHovered = false;
-      STRIPS.forEach(function (k) {
-        if (selected[k].size) hasSelected = true;
-        if (hovered[k]) hasHovered = true;
+      let shown = 0;
+      Dom.moduleChips.forEach(function (c) {
+        if (FilterEngine.matchesFilters(Utils.attrsOf(c), !State.compactMode)) shown++;
       });
 
       if (!hasSelected && !hasHovered) {
-        counterEl.textContent = 'Показано: ' + total + ' модулей';
-        if (resetBtn) resetBtn.disabled = true;
+        Dom.counterEl.textContent = (State.compactMode ? 'Показано: ' : 'Выбрано: ') + total + ' из ' + total + ' модулей';
+        if (Dom.resetBtn) Dom.resetBtn.disabled = true;
         return;
       }
 
-      var stateSel = {}, stateHov = {};
-      STRIPS.forEach(function (k) {
-        stateSel[k] = selected[k];
-        stateHov[k] = new Set(hovered[k] ? [hovered[k]] : []);
-      });
+      if (State.compactMode) {
+        Dom.counterEl.textContent = 'Показано: ' + shown + ' из ' + total + ' модулей';
+      } else {
+        const prefix = hasHovered ? 'Будет выбрано: ' : 'Выбрано: ';
+        Dom.counterEl.textContent = prefix + shown + ' из ' + total + ' модулей';
+      }
 
-      var shown = 0;
-      moduleChips.forEach(function (c) {
-        var a = attrsOf(c);
-        var mSel = true, mHov = true;
+      if (Dom.resetBtn) Dom.resetBtn.disabled = false;
+    },
 
-        STRIPS.forEach(function (k) {
-          if (stateSel[k].size) {
-            stateSel[k].forEach(function (x) { if (a[k].indexOf(x) < 0) mSel = false; });
+    render: function () {
+      const isAnyFilterActive = State.STRIPS.some(k => 
+        State.selected[k].include.size || State.selected[k].exclude.size || State.hovered[k]
+      );
+      
+      const hasHovered = State.STRIPS.some(k => State.hovered[k]);
+      const hasPositiveFilters = State.STRIPS.some(k => 
+        State.selected[k].include.size > 0 || State.hovered[k]
+      );
+      const onlyExclude = isAnyFilterActive && !hasPositiveFilters;
+
+      // 1. Раскраска чипсов
+      Dom.moduleChips.forEach(function (chip) {
+        const a = Utils.attrsOf(chip);
+        const mSel = FilterEngine.matchesFilters(a, false);
+        let mHov = true;
+
+        if (hasHovered) {
+          for (let i = 0; i < State.STRIPS.length; i++) {
+            const k = State.STRIPS[i];
+            if (State.hovered[k] && a[k].indexOf(State.hovered[k]) < 0) {
+              mHov = false;
+              break;
+            }
           }
-          if (stateHov[k].size) {
-            stateHov[k].forEach(function (x) { if (a[k].indexOf(x) < 0) mHov = false; });
-          }
-        });
-
-        if (mSel && mHov) shown++;
-      });
-
-      var prefix = hasHovered ? 'Будет показано: ' : 'Показано: ';
-      counterEl.textContent = prefix + shown + ' из ' + total + ' модулей';
-      if (resetBtn) resetBtn.disabled = false;
-    }
-
-    function render() {
-      var active = anyActive();
-      var hasHovered = false;
-      STRIPS.forEach(function (k) { if (hovered[k]) hasHovered = true; });
-
-      // 1. Обработка чипов модулей
-      moduleChips.forEach(function (chip) {
-        var a = attrsOf(chip);
-        var mSel = true, mHov = true;
-
-        STRIPS.forEach(function (k) {
-          if (selected[k].size) {
-            selected[k].forEach(function (x) { if (a[k].indexOf(x) < 0) mSel = false; });
-          }
-          if (hovered[k]) {
-            if (a[k].indexOf(hovered[k]) < 0) mHov = false;
-          }
-        });
+        }
 
         chip.classList.remove('is-highlight', 'is-preview-add', 'is-preview-drop', 'is-dimmed');
 
-        if (active) {
+        if (isAnyFilterActive) {
           if (hasHovered) {
             if (mSel && mHov) chip.classList.add('is-highlight');
-            else if (!mSel && mHov) chip.classList.add('is-preview-add'); // Добавится
-            else if (mSel && !mHov) chip.classList.add('is-preview-drop'); // Исчезнет
+            else if (!mSel && mHov) chip.classList.add('is-preview-add');
+            else if (mSel && !mHov) chip.classList.add('is-preview-drop');
             else chip.classList.add('is-dimmed');
+          } else if (onlyExclude) {
+            if (!mSel) chip.classList.add('is-dimmed');
           } else {
             if (mSel) chip.classList.add('is-highlight');
             else chip.classList.add('is-dimmed');
@@ -259,85 +337,161 @@
         }
       });
 
-      // 2. Обработка самих ячеек (td)
-      cells.forEach(function (td) {
-        var chips = td.querySelectorAll('.fm-chip');
+      // 2. Раскраска ячеек (td)
+      Dom.cells.forEach(function (td) {
+        const chips = td.querySelectorAll('.fm-chip');
         td.classList.remove('is-dimmed', 'is-cell-highlight', 'is-cell-preview-add');
+        if (!isAnyFilterActive) return;
 
-        if (!active) return;
+        if (onlyExclude) {
+          let hasAlive = false;
+          chips.forEach(function (c) {
+            if (!c.classList.contains('is-dimmed')) hasAlive = true;
+          });
+          if (!hasAlive && chips.length > 0) td.classList.add('is-dimmed');
+          return;
+        }
 
-        var hasHighlight = false, hasPreviewAdd = false;
+        let hasHighlight = false, hasPreviewAdd = false;
         chips.forEach(function (c) {
           if (c.classList.contains('is-highlight')) hasHighlight = true;
           if (c.classList.contains('is-preview-add')) hasPreviewAdd = true;
         });
 
-        if (hasHighlight) {
-          td.classList.add('is-cell-highlight');
-        } else if (hasPreviewAdd) {
-          td.classList.add('is-cell-preview-add');
-        } else {
-          td.classList.add('is-dimmed'); // Всё остальное становится единым серым
-        }
+        if (hasHighlight) td.classList.add('is-cell-highlight');
+        else if (hasPreviewAdd) td.classList.add('is-cell-preview-add');
+        else td.classList.add('is-dimmed');
       });
 
-      // 3. Обновление кнопок фильтров
-      filterChips.forEach(function (chip) {
-        var t = chip.dataset.strip, v = chip.dataset.value;
-        chip.classList.toggle('is-active', selected[t].has(v));
-        chip.classList.toggle('is-peer', hovered[t] === v);
+      // 3. Обновление верхних фильтров
+      Dom.filterChips.forEach(function (chip) {
+        const t = chip.dataset.strip;
+        const v = chip.dataset.value;
+        chip.classList.toggle('is-active', State.selected[t].include.has(v));
+        chip.classList.toggle('is-exclude', State.selected[t].exclude.has(v));
+        chip.classList.toggle('is-peer', State.hovered[t] === v);
       });
 
-      updateCounter();
-      updateStripCounts();
+      // 4. Компактный вид
+      if (State.compactMode) {
+        FilterEngine.applyCompactView();
+      } else {
+        FilterEngine.clearCompactView();
+      }
+
+      this.updateCounter();
+      this.updateStripCounts();
     }
+  };
 
-    // --- клики и hover на фильтрах
-    filterChips.forEach(function (chip) {
-      var t = chip.dataset.strip, v = chip.dataset.value;
+  // =========================================================================
+  // 7. APP — Инициализация и привязка событий
+  // =========================================================================
+  const App = {
+    bindEvents: function () {
+      // Клики по верхним фильтрам (include -> exclude -> reset)
+      Dom.filterChips.forEach(function (chip) {
+        const t = chip.dataset.strip;
+        const v = chip.dataset.value;
 
-      chip.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        console.log('[feature-map] click filter:', t, '=', v);
-        if (selected[t].has(v)) selected[t].delete(v); else selected[t].add(v);
-        render();
+        chip.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const s = State.selected[t];
+          
+          if (s.include.has(v)) {
+            s.include.delete(v);
+            s.exclude.add(v); 
+          } else if (s.exclude.has(v)) {
+            s.exclude.delete(v); 
+          } else {
+            s.include.add(v); 
+          }
+          View.render();
+        });
+        
+        chip.addEventListener('mouseenter', function () { State.hovered[t] = v; View.render(); });
+        chip.addEventListener('mouseleave', function () { State.hovered[t] = null; View.render(); });
       });
-      chip.addEventListener('mouseenter', function () { hovered[t] = v; render(); });
-      chip.addEventListener('mouseleave', function () { hovered[t] = null; render(); });
-    });
 
-    // --- сброс
-    if (resetBtn) {
-      resetBtn.addEventListener('click', function (e) {
-        e.preventDefault();
-        console.log('[feature-map] reset');
-        STRIPS.forEach(function (k) { selected[k].clear(); hovered[k] = null; });
-        render();
+      // Переключатель компактного режима (счётчик)
+      if (Dom.counterEl) {
+        Dom.counterEl.style.cursor = 'pointer';
+        Dom.counterEl.title = 'Нажмите, чтобы переключить компактный / полный вид таблицы';
+        Dom.counterEl.addEventListener('click', function () {
+          State.compactMode = !State.compactMode;
+          View.render();
+        });
+      }
+
+      // Кнопка сброса
+      if (Dom.resetBtn) {
+        Dom.resetBtn.addEventListener('click', function (e) {
+          e.preventDefault();
+          State.STRIPS.forEach(function (k) {
+            State.selected[k].include.clear();
+            State.selected[k].exclude.clear();
+            State.hovered[k] = null;
+          });
+          State.compactMode = false;
+          View.render();
+        });
+      }
+
+      // Клавиша Esc
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        State.STRIPS.forEach(function (k) {
+          State.selected[k].include.clear();
+          State.selected[k].exclude.clear();
+          State.hovered[k] = null;
+        });
+        State.compactMode = false;
+        View.render();
       });
+    },
+
+    init: function () {
+      if (!Dom.init()) return false;
+
+      // Инициализация состояния из DOM
+      State.STRIPS = (Dom.root.dataset.dims || '')
+        .split(',')
+        .map(function (s) { return s.trim(); })
+        .filter(Boolean);
+        
+      if (State.STRIPS.length === 0) {
+        State.STRIPS = ['actor', 'capability', 'layer', 'family'];
+      }
+
+      State.STRIPS.forEach(function (k) {
+        State.selected[k] = { include: new Set(), exclude: new Set() };
+        State.hovered[k] = null;
+      });
+
+      // Первичная верстка и расчёты
+      Layout.calculateRowHeights();
+      Layout.applyChipLineClamp();
+      
+      // Привязка событий и первая отрисовка
+      this.bindEvents();
+      View.render();
+
+      console.log('[feature-map] initialized successfully');
+      return true;
     }
+  };
 
-    // --- Esc
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape') return;
-      console.log('[feature-map] escape reset');
-      STRIPS.forEach(function (k) { selected[k].clear(); hovered[k] = null; });
-      render();
-    });
-
-    render();
-    return true;
-  }
-
-  // Пытаемся запуститься сразу, если не выходит — опрашиваем DOM каждые 200 мс
-  if (!init()) {
-    var timer = setInterval(function () {
-      if (init()) {
+  // =========================================================================
+  // 8. BOOTSTRAP — Точка входа (с поллингом для React)
+  // =========================================================================
+  if (!App.init()) {
+    let timer = setInterval(function () {
+      if (App.init()) {
         clearInterval(timer);
       }
     }, 200);
-
-    // Защита от бесконечного цикла (10 секунд)
     setTimeout(function () { clearInterval(timer); }, 10000);
   }
+
 })();

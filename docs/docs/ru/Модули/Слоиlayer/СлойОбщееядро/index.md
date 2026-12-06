@@ -26,3 +26,5 @@ pureTitle: Слой. Общее ядро
 ## Состав
 
 {% include [modules](./modules.md) %}
+
+{% include [legend](./page-legend.md) %}

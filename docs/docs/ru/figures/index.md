@@ -1,6 +1,7 @@
 ---
 title: Перечень иллюстраций
 sectionType: Page
+arm: arm-writer
 ---
 
 # Перечень иллюстраций

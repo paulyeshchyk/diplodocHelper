@@ -12,3 +12,5 @@ pureTitle: Каталог. Контент
 - картинками: вставка из буфера, выбор из существующих, каталог, нумерация.
 
 {% include [modules](./modules.md) %}
+
+{% include [legend](./page-legend.md) %}

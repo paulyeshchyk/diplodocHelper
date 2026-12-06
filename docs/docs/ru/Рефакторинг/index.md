@@ -258,3 +258,5 @@ I (feature-map.client) → опционально, 1-2 дня
 
 **Не смешивать** волны. **Не удалять** legacy до зелёного snapshot после
 миграции всех потребителей.
+
+{% include [legend](./page-legend.md) %}

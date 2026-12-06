@@ -29,5 +29,4 @@ pureTitle: Registry
 | `<XXX>` | <идентификатор> | `src/plugins/<папка>/` | <слой> | active |
 ```
 
-
-
+{% include [legend](./page-legend.md) %}

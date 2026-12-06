@@ -78,3 +78,5 @@ Capability — **самая полезная** ось навигации. Чит
 - [Слои (layer)](../Слоиlayer/index.md) — 7 слоёв, от VS Code до client-runtime.
 - [Семейство (family)](../Семействоfamily/index.md) — модули в парах и цепочках.
 - [Реестр модулей](../Registry/index.html#naznachenie) — плоский список 50 модулей.
+
+{% include [legend](./page-legend.md) %}

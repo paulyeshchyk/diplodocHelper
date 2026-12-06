@@ -10,3 +10,5 @@ sectionIndex: ""
 Управление markdown-ссылками и якорями. **Парная** capability: `link.Copy` бесполезен без `link.Paste` — это семья.
 
 {% include [modules](./modules.md) %}
+
+{% include [legend](./page-legend.md) %}

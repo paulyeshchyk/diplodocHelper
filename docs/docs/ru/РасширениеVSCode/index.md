@@ -4,3 +4,5 @@ sectionType: Page
 pureTitle: Расширение VS Code
 sectionIndex: ""
 ---
+
+{% include [legend](./page-legend.md) %}

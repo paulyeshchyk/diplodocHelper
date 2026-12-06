@@ -70,9 +70,9 @@ font-size: 0.9em;
 --brand-on-light:  #212121;
 
 /* --- Системные фоны --- */
---sys-bg:          #FAFAFA;
---sys-bg-header:   #F9F9F9;/*#ECECEC*/
---sys-bg-chip:     #FFFFFF;
+--sys-bg:          #FFFFFF;
+--sys-bg-header:   #F3F3F3;/*#ECECEC*/
+--sys-bg-chip:     #FAFAFA;
 --sys-bg-dimmed:   #F0F0F0;
 --sys-bg-preview:  #FFF8F5;
 
@@ -96,6 +96,7 @@ font-size: 0.9em;
 /* Плавный переход при смене темы */
 transition: background-color .2s, color .2s;
 }
+
 
 /* ==========================================================================
    ТЁМНАЯ ТЕМА — переопределение переменных
@@ -179,6 +180,42 @@ transition: background-color .2s, color .2s;
 /* ==========================================================================
    ПРАВИЛА (общие для обеих тем — работают через var(...))
    ========================================================================== */
+/* Счётчик в верхних чипах-фильтрах */
+[data-feature-map] .fm-strip .fm-chip .fm-chip-count,
+[data-feature-map] .fm-strip .fm-chip small.fm-chip-count {
+  display: inline-block;
+  min-width: 4ch;                       /* запас ровно под 4 цифры */
+  text-align: right;                    /* цифры прижаты к правому краю резерва */
+  font-variant-numeric: tabular-nums;   /* все цифры одинаковой ширины */
+  margin-left: 4px;
+  opacity: 0.85;
+  font-size: 0.9em;
+}
+
+/* Инвертированный фильтр (exclude) */
+[data-feature-map] .fm-strip .fm-chip.is-exclude {
+  background: transparent !important;
+  color: var(--brand-color) !important;
+  border: 1px dashed var(--brand-color) !important;
+}
+
+[data-feature-map] .fm-strip .fm-chip.is-exclude small,
+[data-feature-map] .fm-strip .fm-chip.is-exclude .fm-chip-count {
+  opacity: 0.95;
+}
+
+/* Чтобы при ховере на exclude не перебивалось */
+[data-feature-map] .fm-strip .fm-chip.is-exclude:hover {
+  border-color: var(--brand-color) !important;
+  color: var(--brand-color) !important;
+  background: transparent !important;
+}
+
+/* Когда чип активен — чуть ярче */
+[data-feature-map] .fm-chip.is-active .fm-chip-count,
+[data-feature-map] .fm-chip.is-active small.fm-chip-count {
+  opacity: 0.95;
+}
 
 /* ---- полосы фильтров ---- */
 [data-feature-map] .fm-strip {
@@ -189,7 +226,7 @@ border-bottom: 1px solid var(--sys-border);
 }
 [data-feature-map] .fm-strip-label {
 font-weight: 600; color: var(--sys-text);
-padding-right: 8px; flex-shrink: 0; min-width: 80px;
+padding-right: 8px; flex-shrink: 0; min-width: 120px;
 }
 [data-feature-map] .fm-strip-item {
 display: inline-flex; align-items: center; gap: 2px;
@@ -350,14 +387,10 @@ color: var(--sys-border);
 
 /* ---- Чипы модулей внутри ячеек ---- */
 [data-feature-map] .fm-grid td .fm-chip {
-  /* Многострочное обрезание с многоточием */
-  display: -webkit-box;
-  /*-webkit-box-orient: vertical;*/
-  -webkit-line-clamp: 3;
-  -webkit-box-pack: center;    /* вертикальное центрирование блока строк */
-  -webkit-box-align: center;   /* горизонтальное центрирование */
-  
-  height: 100%;                /* <-- ВЕРНУЛИ: растягиваем на всю высоту ячейки */
+  display: flex;                    /* вместо -webkit-box */
+  align-items: center;              /* вертикальное центрирование */
+  justify-content: center;          /* горизонтальное */
+  height: 100%;
   width: 100%;
   margin: 0;
   padding: 0 6px;
@@ -366,13 +399,24 @@ color: var(--sys-border);
   text-align: center;
   background: var(--sys-bg-chip) !important;
   color: var(--sys-text) !important;
-  border: 1px solid transparent;
+  border: 1px solid var(--sys-border);
   box-shadow: none;
-  white-space: wrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   transition: background .15s, color .15s, border-color .15s;
   text-decoration: none !important;
+}
+
+/* Внутренний текст — только обрезка */
+[data-feature-map] .fm-grid td .fm-chip .fm-chip-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  width: 100%;
+  line-height: 1.25;          
 }
 
 [data-feature-map] .fm-grid td .fm-chip:hover {
@@ -536,4 +580,17 @@ opacity: 1 !important;
 
 [data-feature-map] .fm-grid td.is-cell-preview-add {
 background: var(--sys-bg-preview) !important;
+}
+
+
+[data-feature-map] .fm-compact-hidden {
+  display: none !important;
+}
+
+[data-feature-map] .fm-counter {
+  cursor: pointer;
+  user-select: none;
+}
+[data-feature-map] .fm-counter:hover {
+  color: var(--brand-color);
 }

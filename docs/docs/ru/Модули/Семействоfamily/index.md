@@ -90,3 +90,5 @@ Family особенно полезен, если вы:
 - [Каталог (Capability map)](../КаталогCapabilitymap/index.md) — 11 capability.
 - [Слои (layer)](../Слоиlayer/index.md) — 7 слоёв.
 - [Реестр модулей](../Registry/index.html#naznachenie) — плоский список.
+
+{% include [legend](./page-legend.md) %}

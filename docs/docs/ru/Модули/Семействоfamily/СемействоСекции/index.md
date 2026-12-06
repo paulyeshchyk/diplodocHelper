@@ -13,3 +13,5 @@ pureTitle: Семейство. Секции
 ### Модули
 
 {% include [modules](./modules.md) %}
+
+{% include [legend](./page-legend.md) %}

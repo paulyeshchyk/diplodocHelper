@@ -778,3 +778,5 @@ diplodoc-helper-cli init-config [--project-root=<path>] [--dry-run] [--force] [-
 ### 11.7. `jsonToMd` — исключение
 
 14 специфичных аргументов. В `ModuleDef.args` — flat, но в `plugins.config.yaml` для этого модуля — `options: { ... }` как escape hatch. Если появится 3-й модуль с >10 специфичных — правило пересмотрим.
+
+{% include [legend](./page-legend.md) %}

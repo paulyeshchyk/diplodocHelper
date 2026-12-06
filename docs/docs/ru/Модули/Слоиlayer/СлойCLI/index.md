@@ -32,3 +32,5 @@ pureTitle: Слой. CLI
 ## Состав
 
 {% include [modules](./modules.md) %}
+
+{% include [legend](./page-legend.md) %}

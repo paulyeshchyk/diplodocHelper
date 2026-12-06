@@ -55,4 +55,6 @@ context: 'modules, known-issues, meta'
 
   [Группировка по приоритетам](../../../_generated/ru/known-issues-by-severity.md)
 
-  [Группировка по типам](../../../_generated/ru/known-issues-by-type.md)  
+  [Группировка по типам](../../../_generated/ru/known-issues-by-type.md)
+
+{% include [legend](./page-legend.md) %}

@@ -101,6 +101,8 @@ export function parseArgv(argv: string[]): ParsedArgv {
         verbose: false,
         help: false,
     };
+    
+    console.log(argv);
     const positional: string[] = [];
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
