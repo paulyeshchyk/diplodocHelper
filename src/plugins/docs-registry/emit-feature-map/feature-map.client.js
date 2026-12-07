@@ -8,10 +8,17 @@
   // =========================================================================
   const State = {
     STRIPS: [],
-    selected: {}, // { [dim]: { include: Set, exclude: Set } }
-    hovered: {},  // { [dim]: string | null }
+    selected: {},
+    hovered: {},
     compactMode: false,
+    expanded: false,
+    fontScale: 1,
+    chipScale: 1,        // NEW — коэффициент габаритов чипа
   };
+
+  const ZOOM_LEVELS = [0.75, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2];
+  const ZOOM_MIN = ZOOM_LEVELS[0];
+  const ZOOM_MAX = ZOOM_LEVELS[ZOOM_LEVELS.length - 1];
 
   // =========================================================================
   // 2. DOM — Кэш DOM-элементов и их инициализация
@@ -28,7 +35,7 @@
     init: function () {
       this.root = document.querySelector('[data-feature-map]');
       if (!this.root) return false;
-      
+
       // Защита от повторного запуска
       if (this.root.dataset.fmInit === '1') return true;
       this.root.dataset.fmInit = '1';
@@ -56,7 +63,7 @@
         try { source = JSON.parse(chip.dataset.attrs); } catch (e) { source = null; }
       }
       if (!source) source = {};
-      
+
       const result = {};
       for (let i = 0; i < State.STRIPS.length; i++) {
         const k = State.STRIPS[i];
@@ -66,6 +73,14 @@
       return result;
     }
   };
+
+  function zoomIndexFor(scale) {
+    let idx = 0;
+    for (let i = 0; i < ZOOM_LEVELS.length; i++) {
+      if (ZOOM_LEVELS[i] <= scale + 1e-6) idx = i;
+    }
+    return idx;
+  }
 
   // =========================================================================
   // 4. LAYOUT — Геометрия таблицы и обрезка текста (Line Clamp)
@@ -83,8 +98,9 @@
           if (rows > maxRows) maxRows = rows;
         }
       });
-      
-      const rowHeight = Math.max(60, maxRows * 26 + 10);
+
+      const chipScale = State.chipScale || 1;
+      const rowHeight = Math.max(60 * chipScale, maxRows * 26 * chipScale + 10);
       Dom.root.style.setProperty('--fm-row-height', rowHeight + 'px');
     },
 
@@ -107,7 +123,7 @@
 
         chipsInCell.forEach(function (chip) {
           let textEl = chip.querySelector('.fm-chip-text');
-          
+
           // Оборачиваем текст при первом запуске
           if (!textEl) {
             const fullText = chip.textContent.trim();
@@ -132,7 +148,27 @@
           textEl.style.setProperty('line-clamp', maxLines);
         });
       });
-    }
+    },
+
+    restructureStrips: function () {
+      const strips = Dom.root.querySelectorAll('.fm-strip');
+      strips.forEach(function (strip) {
+        if (strip.dataset.fmStripReady === '1') return;
+
+        const label = strip.querySelector('.fm-strip-label');
+        const body = document.createElement('div');
+        body.className = 'fm-strip-body';
+
+        // Переносим всё, кроме метки, внутрь нового контейнера
+        Array.from(strip.children).forEach(function (child) {
+          if (child === label) return;
+          body.appendChild(child);
+        });
+
+        strip.appendChild(body);
+        strip.dataset.fmStripReady = '1';
+      });
+    },
   };
 
   // =========================================================================
@@ -168,7 +204,7 @@
 
     applyCompactView: function () {
       const kept = new Set();
-      
+
       Dom.moduleChips.forEach(function (chip) {
         // ВАЖНО: useHover = false, чтобы таблица не прыгала при наведении
         if (FilterEngine.matchesFilters(Utils.attrsOf(chip), false)) {
@@ -294,12 +330,12 @@
     },
 
     render: function () {
-      const isAnyFilterActive = State.STRIPS.some(k => 
+      const isAnyFilterActive = State.STRIPS.some(k =>
         State.selected[k].include.size || State.selected[k].exclude.size || State.hovered[k]
       );
-      
+
       const hasHovered = State.STRIPS.some(k => State.hovered[k]);
-      const hasPositiveFilters = State.STRIPS.some(k => 
+      const hasPositiveFilters = State.STRIPS.some(k =>
         State.selected[k].include.size > 0 || State.hovered[k]
       );
       const onlyExclude = isAnyFilterActive && !hasPositiveFilters;
@@ -398,18 +434,18 @@
           e.preventDefault();
           e.stopPropagation();
           const s = State.selected[t];
-          
+
           if (s.include.has(v)) {
             s.include.delete(v);
-            s.exclude.add(v); 
+            s.exclude.add(v);
           } else if (s.exclude.has(v)) {
-            s.exclude.delete(v); 
+            s.exclude.delete(v);
           } else {
-            s.include.add(v); 
+            s.include.add(v);
           }
           View.render();
         });
-        
+
         chip.addEventListener('mouseenter', function () { State.hovered[t] = v; View.render(); });
         chip.addEventListener('mouseleave', function () { State.hovered[t] = null; View.render(); });
       });
@@ -451,6 +487,94 @@
       });
     },
 
+    // --- Панель доступности ---
+    createA11yPanel: function () {
+      const firstStrip = Dom.root.querySelector('.fm-strip');
+      if (!firstStrip) return false;
+      if (Dom.root.querySelector('.fm-a11y-panel')) return true;
+
+      const panel = document.createElement('div');
+      panel.className = 'fm-a11y-panel';
+      panel.innerHTML =
+        '<label class="fm-a11y-expand-label">' +
+        '<input type="checkbox" class="fm-a11y-expand-checkbox">' +
+        '<span>Развернуть карту (со скроллом)</span>' +
+        '</label>' +
+        '<div class="fm-a11y-zoom-group">' +
+        '<button type="button" class="fm-a11y-btn fm-a11y-zoom-out" title="Уменьшить шрифт">A−</button>' +
+        '<button type="button" class="fm-a11y-btn fm-a11y-zoom-reset" title="Сбросить размер">Сброс</button>' +
+        '<button type="button" class="fm-a11y-btn fm-a11y-zoom-in" title="Увеличить шрифт">A+</button>' +
+        '</div>';
+
+      firstStrip.parentNode.insertBefore(panel, firstStrip);
+
+      const checkbox = panel.querySelector('.fm-a11y-expand-checkbox');
+      const btnOut = panel.querySelector('.fm-a11y-zoom-out');
+      const btnReset = panel.querySelector('.fm-a11y-zoom-reset');
+      const btnIn = panel.querySelector('.fm-a11y-zoom-in');
+      const self = this;
+
+      checkbox.addEventListener('change', function () {
+        State.expanded = checkbox.checked;
+        Dom.root.classList.toggle('is-expanded', State.expanded);
+        document.body.style.overflow = State.expanded ? 'hidden' : '';
+
+        // Дождаться отрисовки нового layout и пересчитать высоты/перенос текста
+        requestAnimationFrame(function () {
+          Layout.calculateRowHeights();
+          Layout.applyChipLineClamp();
+        });
+      });
+
+      btnOut.addEventListener('click', function () { self.changeZoom(-1); });
+      btnIn.addEventListener('click', function () { self.changeZoom(1); });
+      btnReset.addEventListener('click', function () {
+        checkbox.checked = false;
+        State.expanded = false;
+        Dom.root.classList.remove('is-expanded');
+        document.body.style.overflow = '';
+        self.setZoom(1);
+      });
+
+      return true;
+    },
+
+    changeZoom: function (dir) {
+      const cur = State.fontScale;
+      let idx = 0;
+      for (let i = 0; i < ZOOM_LEVELS.length; i++) {
+        if (ZOOM_LEVELS[i] >= cur) { idx = i; break; }
+        idx = i;
+      }
+      let next = idx + dir;
+      if (next < 0) next = 0;
+      if (next >= ZOOM_LEVELS.length) next = ZOOM_LEVELS.length - 1;
+      this.setZoom(ZOOM_LEVELS[next]);
+    },
+
+    setZoom: function (scale) {
+      State.fontScale = scale;
+      Dom.root.style.setProperty('--fm-zoom', String(scale));
+
+      // Anticipatory growth: при зуме > 1 шаг шрифта — габариты идут на шаг вперёд.
+      // При baseline (=1) и ниже — без опережения (визуально совпадает с дефолтом).
+      let chipScale = scale;
+      if (scale > 1) {
+        const idx = zoomIndexFor(scale);
+        chipScale = ZOOM_LEVELS[Math.min(idx + 1, ZOOM_LEVELS.length - 1)];
+      }
+      State.chipScale = chipScale;
+      Dom.root.style.setProperty('--fm-chip-zoom', String(chipScale));
+
+      Layout.calculateRowHeights();
+      Layout.applyChipLineClamp();
+
+      const btnOut = Dom.root.querySelector('.fm-a11y-zoom-out');
+      const btnIn = Dom.root.querySelector('.fm-a11y-zoom-in');
+      if (btnOut) btnOut.disabled = (scale <= ZOOM_MIN + 1e-6);
+      if (btnIn) btnIn.disabled = (scale >= ZOOM_MAX - 1e-6);
+    },
+
     init: function () {
       if (!Dom.init()) return false;
 
@@ -459,7 +583,6 @@
         .split(',')
         .map(function (s) { return s.trim(); })
         .filter(Boolean);
-        
       if (State.STRIPS.length === 0) {
         State.STRIPS = ['actor', 'capability', 'layer', 'family'];
       }
@@ -469,10 +592,11 @@
         State.hovered[k] = null;
       });
 
-      // Первичная верстка и расчёты
       Layout.calculateRowHeights();
       Layout.applyChipLineClamp();
-      
+
+      this.createA11yPanel();
+
       // Привязка событий и первая отрисовка
       this.bindEvents();
       View.render();

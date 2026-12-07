@@ -80,7 +80,7 @@ function renderTableRow(fig, idx, lang) {
     const { previewSrc, fullSrc } = resolveImageSources(fig, lang);
     const previewCell = previewSrc
         ? `<img data-src="${escapeHtml(previewSrc)}" data-full-src="${escapeHtml(fullSrc)}" alt="${escapeHtml(cleanCaption)}" ` +
-          `class="js-lightbox-trigger fig-preview-img" loading="lazy" />`
+        `class="js-lightbox-trigger fig-preview-img" loading="lazy" />`
         : `<span class="fig-preview-empty">—</span>`;
 
     return (
@@ -99,7 +99,7 @@ function renderGridCard(fig, idx, lang) {
     const { previewSrc, fullSrc } = resolveImageSources(fig, lang);
     const previewInner = previewSrc
         ? `<img data-src="${escapeHtml(previewSrc)}" data-full-src="${escapeHtml(fullSrc)}" alt="${escapeHtml(cleanCaption)}" ` +
-          `class="js-lightbox-trigger fig-grid-img" loading="lazy" />`
+        `class="js-lightbox-trigger fig-grid-img" loading="lazy" />`
         : `<span class="fig-grid-placeholder">—</span>`;
 
     return (
@@ -158,7 +158,7 @@ function writeFigureList(outputDir, figures, lang) {
     const container =
         `<div class="figures-container" data-view="list">\n` + tableHtml + '\n' + gridHtml + '\n' + `</div>`;
 
-    const md = `---\ntitle: ${title}\nsectionType: Page\narm: arm-writer\n---\n\n` + `# ${title}\n\n${switcher}\n\n${container}\n`;
+    const md = `---\ntitle: ${title}\nsectionType: Page\narm: арм_техписатель\n---\n\n` + `# ${title}\n\n${switcher}\n\n${container}\n`;
 
     fs.writeFileSync(path.join(outputDir, 'index.md'), md, 'utf8');
     fs.writeFileSync(path.join(outputDir, 'toc.yaml'), `title: ${title}\nhref: index.md\n`, 'utf8');

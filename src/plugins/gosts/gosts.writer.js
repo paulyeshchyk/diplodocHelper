@@ -13,7 +13,7 @@ function writeGostsIndex(outputDir, entries, lang) {
     const md = `---
 title: ${title}
 sectionType: Page
-arm: arm-writer
+arm: арм_техписатель
 ---
 
 # ${title}

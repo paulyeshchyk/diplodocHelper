@@ -56,6 +56,8 @@ export interface CatalogModule {
     /** «1.1. Создание заказа» — номер + pureTitle. Fallback для chip label. */
     pureTitle?: string;
 
+    title?: string
+
     /** Tooltip карточки. Fallback — `''`. */
     designation?: string;
 

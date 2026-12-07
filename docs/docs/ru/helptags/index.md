@@ -1,7 +1,7 @@
 ---
 title: Справочные теги
 sectionType: Page
-arm: arm-writer
+arm: арм-техписатель
 ---
 
 # Справочные теги

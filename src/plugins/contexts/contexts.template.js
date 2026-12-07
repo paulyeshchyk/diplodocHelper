@@ -3,7 +3,7 @@
 /** @import {ContextMap} from '../model/contextmap.model' */
 
 const INDEX_MD_DEFAULT_CONTENT = (/** @type {string} */ title) =>
-    ['---', `title: ${title}`, `sectionType: Page`, `arm: arm-writer`, '---'].join('\n');
+    ['---', `title: ${title}`, `sectionType: Page`, `arm: арм_техписатель`, '---'].join('\n');
 
 /**
  * @param {{ term: any; slug: any; }} i

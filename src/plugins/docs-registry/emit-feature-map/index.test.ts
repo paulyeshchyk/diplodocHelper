@@ -190,7 +190,7 @@ describe('feature-map.runEmitFeatureMap', () => {
     it('57.1#01 should emit frontmatter and # heading', async () => {
         const md = await run();
 
-        expect(md).toContain('---\ntitle: Feature Map\nsectionType: Page\narm: arm-writer\n---');
+        expect(md).toContain('---\ntitle: Feature Map\nsectionType: Page\narm: арм_техписатель\n---');
         expect(md).toContain('# Feature Map');
     });
 
@@ -376,7 +376,7 @@ describe('feature-map.runEmitFeatureMap — alt-project (57.4)', () => {
 
     it('57.4#01 should use title and sectionType from alt-config', async () => {
         const md = await runAlt();
-        expect(md).toContain('---\ntitle: Guidelines Map\nsectionType: Article\narm: arm-writer\n---');
+        expect(md).toContain('---\ntitle: Guidelines Map\nsectionType: Article\narm: арм_техписатель\n---');
         expect(md).toContain('# Guidelines Map');
         // не должно быть дефолтного заголовка
         expect(md).not.toContain('title: Feature Map');

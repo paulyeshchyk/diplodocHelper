@@ -1,5 +1,5 @@
 ---
 title: {{TITLE}}
 sectionType: Page
-arm: arm-writer
+arm: арм_техписатель
 ---

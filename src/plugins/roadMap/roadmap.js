@@ -35,9 +35,9 @@ function resolveData(dataSource) {
 
     if (typeof dataSource === 'string') {
         if (fs.existsSync(dataSource)) {
-        const raw = fs.readFileSync(dataSource, 'utf8');
-        return JSON.parse(raw);
-    }
+            const raw = fs.readFileSync(dataSource, 'utf8');
+            return JSON.parse(raw);
+        }
 
         if (looksLikePath(dataSource)) {
             console.warn(`[Roadmap] Файл данных не найден: ${dataSource}`);
@@ -85,7 +85,7 @@ function cleanupRoadmapPages(docsRoot) {
         // 3. Очищаем/перезаписываем страницу index.md
         if (fs.existsSync(indexPath)) {
             const title = lang === 'ru' ? 'Планы' : 'Roadmap';
-            const emptyContent = `---\ntitle: ${title}\nsectionType: Page\narm: arm-writer\n---\n\n*Данные временно недоступны.*`;
+            const emptyContent = `---\ntitle: ${title}\nsectionType: Page\narm: арм_техписатель\n---\n\n*Данные временно недоступны.*`;
 
             fs.writeFileSync(indexPath, emptyContent, 'utf8');
             console.warn(`[${lang}] Страница Roadmap сброшена: ${indexPath}`);
@@ -167,7 +167,7 @@ async function runGeneration(options) {
         const tabsMarkup = generateTabsMarkup({ tabs, selectedIndex: 0 });
 
         const title = lang === 'ru' ? 'Планы' : 'Roadmap';
-        const frontmatter = `---\ntitle: ${title}\nsectionType: Page\narm: arm-writer\n---\n\n`;
+        const frontmatter = `---\ntitle: ${title}\nsectionType: Page\narm: арм_техписатель\n---\n\n`;
         const content = frontmatter + tabsMarkup;
 
         const indexPath = path.join(outputDir, 'index.md');

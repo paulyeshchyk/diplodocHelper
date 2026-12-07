@@ -101,7 +101,7 @@ export function parseArgv(argv: string[]): ParsedArgv {
         verbose: false,
         help: false,
     };
-    
+
     console.log(argv);
     const positional: string[] = [];
     for (let i = 0; i < argv.length; i++) {
@@ -315,12 +315,14 @@ export async function runCollectCatalog(
             ident: '',
             designation: '',
             chipLabelField: '',
+            title: '',
         };
 
         // Defaults для service-полей (back-compat — если fields.yaml их не объявил).
         mod.id = fm['id'] != null ? String(fm['id']) : '';
         mod.ident = fm['ident'] != null ? String(fm['ident']) : '';
         mod.designation = fm['designation'] != null ? String(fm['designation']) : '';
+        mod.title = fm['title'] != null ? String(fm['title']) : '';
 
         const fields = loadFields(fieldsPath);
 
@@ -510,17 +512,25 @@ function printUnknownError(unknown: UnknownDimSlug[], registryPath: string): voi
         if (!grouped[key]) grouped[key] = { dim: u.dim, slug: u.slug, modules: [] };
         grouped[key].modules.push(u.modDir);
     }
-    // console.error(`\n❌ Ошибка валидации каталога: ${unknown.length} неизвестных значений\n`);
-    for (const g of Object.values(grouped)) {
-        // console.error(`  ${g.dim}: "${g.slug}" — в ${g.modules.length} модул.`);
-        // console.error(`    например: ${g.modules[0]}`);
-    }
-    // console.error(`\n📖 Как исправить:`);
-    // console.error(`  1. Откройте ${registryPath}`);
-    // console.error(`  2. В dimensions.<dim>.items добавьте недостающие slug-ключи`);
-    // console.error(`     с полями dir (путь к папке измерения) и title.`);
-    // console.error(`  3. Или исправьте значения в frontmatter модулей на существующие.`);
-    // console.error(`\n  Для отладки: --lenient — продолжит с предупреждениями.`);
+
+    console.error(`\n❌ Ошибка валидации каталога: ${unknown.length} неизвестных значений\n`);
+
+    // Преобразуем объект в массив для console.table
+    const tableData = Object.values(grouped).map(g => ({
+        'Размерность (dim)': g.dim,
+        'Слаг (slug)': g.slug,
+        'Кол-во модулей': g.modules.length,
+        'Пример модуля': g.modules.join(', '),
+        // 'Все модули':  // Раскомментируйте, если нужно вывести все
+    }));
+
+    console.table(tableData);
+    console.error(`\n📖 Как исправить:`);
+    console.error(`  1. Откройте ${registryPath}`);
+    console.error(`  2. В dimensions.<dim>.items добавьте недостающие slug-ключи`);
+    console.error(`     с полями dir (путь к папке измерения) и title.`);
+    console.error(`  3. Или исправьте значения в frontmatter модулей на существующие.`);
+    console.error(`\n  Для отладки: --lenient — продолжит с предупреждениями.`);
 }
 
 function extractPathSlugs(

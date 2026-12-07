@@ -63,6 +63,7 @@ const PROPERTY_ALIASES: Readonly<Record<string, string>> = {
 const PROPERTY_FORMAT: Readonly<Record<string, FieldStyle>> = {
     ID: 'plain',
     pureTitle: 'plain',
+    title: 'plain',
     designation: 'plain',
     Идентификатор: 'backtick',
     layer: 'backtick',

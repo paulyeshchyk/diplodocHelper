@@ -53,7 +53,7 @@ function generateGroupedTable(issues, opts = {}) {
   const colCount = columns.length;
 
   const fullWidthRow = (content) => {
-    const firstCell = `${content} {.cell-align-top-left}`;
+    const firstCell = `${content} ::{align="top-left"}`;
     const mergeMarkers = Array(Math.max(0, colCount - 1)).fill('>');
     return '|| ' + [firstCell, ...mergeMarkers].join(' | ') + ' ||\n';
   };

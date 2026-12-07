@@ -1,7 +1,7 @@
 ---
 title: Планы
 sectionType: Page
-arm: arm-writer
+arm: арм-техписатель
 ---
 
 {% list tabs %}
