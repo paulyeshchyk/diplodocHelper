@@ -1,0 +1,4 @@
+allowHtml: true
+lang: "ru"
+langs: ["en", "ru"]
+lint: false

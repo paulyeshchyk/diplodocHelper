@@ -1,0 +1,210 @@
+# plugins.config.yaml — миграция с docs-build.js
+# Все пути — относительно <repo>/ (run-pipeline делает chdir(projectRoot)).
+
+lang: ru
+
+common:
+  logLevel: off
+  stopOnError: true
+  dryRun: false
+
+stages:
+  pre:
+
+    # --- cleanBuild
+    - module: cleanBuild
+
+    # --- collectCatalog
+    - module: collectCatalog
+
+    # --- buildPageLegend
+    - module: buildPageLegend
+      enabled: false
+      options:
+        rewrite: true
+        withInclude: true
+        ignore: 'sectionType,context,pureTitle,ID_Group,ID_Type,vars'
+
+    # --- renderModules
+    - module: renderModules
+      options: 
+        rewrite: true
+        withInclude: true
+
+    # --- emitModulesTable
+    - module: emitModulesTable
+      options: 
+        anchor: naznachenie
+    
+    # --- emitFeatureMap
+    - module: emitFeatureMap
+      options: 
+        out: ./docs/ru/Модули/FM/feature-map.md
+        docsDir: ./docs
+        generatedDir: ./docs/_generated
+        lang: ru
+    
+    # --- reindexFigures
+    - module: reindexFigures
+
+    # --- reindexFootnotes
+    - module: reindexFootnotes
+
+    # --- helpMap
+    - module: helpMap
+
+    # --- periodicStat
+    - module: periodicStat
+
+    # --- contexts
+    - module: contexts
+
+    # --- helptags
+    - module: helptags
+
+    # --- abbrs
+    - module: abbrs
+
+    # --- terms
+    - module: terms
+
+    # --- gosts
+    - module: gosts
+      enabled: false
+
+    # --- createFigureContent
+    - module: createFigureContent
+
+    # === opt-in: дорожная карта ===
+    - module: roadMap
+      enabled: false
+      options:
+        dataPath: ./plugins/roadMap/roadmap-data.json
+        engine: mermaid
+
+    # === opt-in: known-issues complete ===
+    - module: jsonToMdTable
+      enabled: false
+      options:
+        jsonPath: ./docs/ru/Модули/Известныепроблемы/known-issues-summary.json
+        outputDir: ./docs/_generated/ru
+        tableType: extended
+
+    # === opt-in: known-issues groupBy: module ===
+    - module: jsonToMdTable
+      enabled: false
+      options:
+        jsonPath: ./docs/ru/Модули/Известныепроблемы/known-issues-summary.json
+        outputDir: ./docs/_generated/ru
+        tableType: extended
+        groupBy: module
+
+    # === opt-in: known-issues groupBy: severity ===
+    - module: jsonToMdTable
+      enabled: false
+      options:
+        jsonPath: ./docs/ru/Модули/Известныепроблемы/known-issues-summary.json
+        outputDir: ./docs/_generated/ru
+        tableType: extended
+        groupBy: severity
+
+    # === opt-in: known-issues groupBy: type ===
+    - module: jsonToMdTable
+      enabled: false
+      options:
+        jsonPath: ./docs/ru/Модули/Известныепроблемы/known-issues-summary.json
+        outputDir: ./docs/_generated/ru
+        tableType: extended
+        groupBy: type
+
+    # === opt-in: registry matrix; family-capability ===
+    - module: jsonToMdTable
+      enabled: false
+      options:
+        jsonPath: ./docs/_generated/modules-table.ru.json
+        outputDir: ./docs/ru
+        tableType: matrix
+        rowField: families_arr
+        colField: capabilities_arr
+        cellLabelField: ident_plain
+        cellHrefField: id_href
+        omitEmpty: both
+        outputFile: ./docs/_generated/ru/registry-matrix-family-capability.md
+
+    # === opt-in: registry matrix; family-layer ===
+    - module: jsonToMdTable
+      enabled: false
+      options:
+        jsonPath: ./docs/_generated/modules-table.ru.json
+        outputDir: ./docs/ru
+        tableType: matrix
+        rowField: families_arr
+        colField: layers_arr
+        cellLabelField: ident_plain
+        cellHrefField: id_href
+        omitEmpty: both
+        outputFile: ./docs/_generated/ru/registry-matrix-family-layer.md
+
+    # === opt-in: registry matrix; family: layer-capability ===
+    - module: jsonToMdTable
+      enabled: false
+      options:
+        jsonPath: ./docs/_generated/modules-table.ru.json
+        outputDir: ./docs/ru
+        tableType: matrix
+        rowField: capabilities_arr
+        colField: layers_arr
+        cellLabelField: ident_plain
+        cellHrefField: id_href
+        omitEmpty: both
+        outputFile: ./docs/_generated/ru/registry-matrix-layer-capability.md
+
+    # === opt-in: registry simple ===
+    - module: jsonToMdTable
+      enabled: false
+      options:
+        jsonPath: ./docs/_generated/modules-table.ru.json
+        outputDir: ./docs/ru
+        tableType: simple
+        schema: modules
+        outputFile: ./docs/_generated/ru/registry-table.md
+
+  build:
+    - module: diplodocBuild
+      options: 
+        preset: internal
+
+  post:
+    - module: miniTocLevels
+    - module: featureMapInject
+    - module: footnoteAnchors
+    - module: abbrTitles
+      enabled: false
+    - module: termTitles
+      enabled: false
+    - module: footnoteNumbering
+      enabled: false
+    - module: footnoteList
+      enabled: false
+      options:
+        targetHtml: ./build/ru/Дополнительнаяинформация/Переченьсносок/index.html
+    - module: gostsInject
+      enabled: false
+    - module: copyMdeditFixes
+      enabled: false
+    - module: breadcrumb
+      enabled: false
+    - module: contexttags
+      enabled: false
+    - module: comments
+      enabled: false
+    - module: ganttFixScroll
+      enabled: false
+    - module: periodicTable
+      enabled: false
+    - module: periodicTableHelpTag
+      enabled: false
+    - module: periodicTableContext
+      enabled: false
+    - module: tocCleanMode
+    - module: cleanupServiceFiles
