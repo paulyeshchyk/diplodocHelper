@@ -245,4 +245,16 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
         titleKey: 'command.md.note.add',
         handler: lazy(() => require('../../commands/diplodoc-helper.md.note.js').ux_md_note_add),
     },
+
+    // --- diplodoc-helper.linter.sectionIndex
+    {
+        id: 'diplodoc-helper.linter.sectionIndex',
+        titleKey: 'command.linter.sectionIndex.check',
+        handler: lazy(() => require('../../commands/diplodoc-helper.linter.section-index.js').ux_linter_section_index),
+    },
+    {
+        id: 'diplodoc-helper.fix.sectionIndex',
+        titleKey: 'command.linter.sectionIndex.fix',
+        handler: lazy(() => require('../../commands/diplodoc-helper.linter.section-index.js').ux_fix_section_index),
+    },
 ];

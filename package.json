@@ -283,6 +283,14 @@
             {
                 "command": "diplodoc-helper.note.add",
                 "title": "%command.md.note.add%"
+            },
+            {
+                "command": "diplodoc-helper.linter.sectionIndex",
+                "title": "%command.linter.sectionIndex.check%"
+            },
+            {
+                "command": "diplodoc-helper.fix.sectionIndex",
+                "title": "%command.linter.sectionIndex.fix%"
             }
         ],
         "submenus": [],

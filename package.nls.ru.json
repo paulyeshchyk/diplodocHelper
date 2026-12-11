@@ -276,5 +276,7 @@
   "submenu.reindexier": "Индексация",
   "submenu.terms": "Термины",
   "command.note.add": "command.note.add",
-  "command.md.note.add": "command.md.note.add"
+  "command.md.note.add": "command.md.note.add",
+  "command.linter.sectionIndex.fix": "command.linter.sectionIndex.fix",
+  "command.linter.sectionIndex.check": "command.linter.sectionIndex.check"
 }

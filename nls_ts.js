@@ -46,6 +46,10 @@ const nls_ts = {
       },
       terms: {
         check: "command.linter.terms.check"
+      },
+      sectionIndex: {
+        fix: "command.linter.sectionIndex.fix",
+        check: "command.linter.sectionIndex.check"
       }
     },
     md: {
