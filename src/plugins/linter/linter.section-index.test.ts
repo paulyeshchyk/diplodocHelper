@@ -6,6 +6,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { findDocsRoots } from './linter.section-index.js';
+const { deriveIndexFromTitle } = require('./linter.section-index.js');
 
 const {
   lintSectionIndex,
@@ -344,5 +345,21 @@ describe('lintSectionIndex — multi-root', () => {
     expect(r.success).toBe(true);
     expect(r.roots.length).toBe(2);
     expect(r.totalIssues).toBe(2);
+  });
+});
+
+describe('deriveIndexFromTitle', () => {
+  it('57.3.1. Рабочие центры → 57.3.1', () => {
+    expect(deriveIndexFromTitle('57.3.1. Рабочие центры')).toBe('57.3.1');
+  });
+  it('12 Расцеховка → 12', () => {
+    expect(deriveIndexFromTitle('12 Расцеховка')).toBe('12');
+  });
+  it('без префикса → пустая строка', () => {
+    expect(deriveIndexFromTitle('Импорт КТД')).toBe('');
+  });
+  it('null/undefined → пустая строка', () => {
+    expect(deriveIndexFromTitle(undefined)).toBe('');
+    expect(deriveIndexFromTitle(null)).toBe('');
   });
 });

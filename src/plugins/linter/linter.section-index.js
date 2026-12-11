@@ -283,6 +283,15 @@ function lintSectionIndex(rootDir, options) {
   };
 }
 
+/**
+ * Индекс, извлечённый из названия. Пустая строка, если префикса нет.
+ * @param {string} title
+ * @returns {string}
+ */
+function deriveIndexFromTitle(title) {
+  return extractIndexPrefix(title) || '';
+}
+
 module.exports = {
   lintSectionIndex,
   extractIndexPrefix,
@@ -290,4 +299,5 @@ module.exports = {
   findFieldRange,
   findDocsRoots,
   setSectionIndex,
+  deriveIndexFromTitle
 };

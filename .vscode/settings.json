@@ -24,6 +24,15 @@
     "src/i18n"
   ],
   "files.exclude": {
+    "docs/plugins": true,
+    "docs/config": true,
+    "docs/contrib": true,
+    "docs/coverage": true,
+    "docs/node_modules": true,
+    "docs/server": true,
+    "docs/build": true,
+    "docs/.vscode": true,
+    "docs/_registry": true,
     "**/*.d.ts": true,
     "**/.git": true,
     "**/.svn": true,

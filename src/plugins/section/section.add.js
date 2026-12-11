@@ -23,6 +23,9 @@ const {
 } = require('../utils/yaml.base.js');
 const { resolveModuleUi } = require('../utils/module-ui.js');
 
+const { deriveIndexFromTitle } = require('../linter/linter.section-index.js');
+
+
 /**
  * Создание раздела.
  * @param {Record<string, unknown>} opts
@@ -59,6 +62,12 @@ async function run(opts) {
     const sectionIndexCalculated = calculateNextIndex(targetDir);
     const sectionIndex = hasIndex ? await promptSectionIndex(sectionIndexCalculated) : '';
 
+    // magic: для неиндексируемых типов, но с числовым префиксом в названии,
+    // пишем sectionIndex ТОЛЬКО в index.md (frontmatter), не трогая yaml/toc
+    const mdSectionIndex = hasIndex
+        ? sectionIndex
+        : (deriveIndexFromTitle(userSectionName) || sectionIndex);
+
     /** @import {CreateFolderResult} from '../utils/path.directory.js' */
     /** @type {CreateFolderResult?} */
     const folderResult = createSectionFolder(
@@ -82,7 +91,7 @@ async function run(opts) {
             userSectionName,
             sectionType.name,
             sectionType.value,
-            sectionIndex
+            mdSectionIndex          // ← патчим только здесь
         );
 
         IndexYamlFileCreate(
