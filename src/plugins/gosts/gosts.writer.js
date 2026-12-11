@@ -10,6 +10,7 @@ function writeGostsIndex(outputDir, entries, lang) {
     const isRu = lang === 'ru';
     const title = isRu ? 'Перечень стандартов' : 'List of standards';
 
+    // fixme: move to md-template
     const md = `---
 title: ${title}
 sectionType: Page

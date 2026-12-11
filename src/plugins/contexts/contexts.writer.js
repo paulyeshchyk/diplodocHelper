@@ -346,6 +346,7 @@ function writeTailFile(outputDir, tailMeta, contextMap, lang) {
         a.localeCompare(b, isRu ? 'ru' : 'en', { sensitivity: 'base' })
     );
 
+    // fixme: move to md-template
     let md = `---\ntitle: ${title}\nsectionType: Page\narm: арм_техписатель\n---\n\n# ${title}\n\n`;
     if (isRu) {
         md += `Контексты, встречающиеся реже ${pivot} раз (всего ${terms.length}).\n\n`;

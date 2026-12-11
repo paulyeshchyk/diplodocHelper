@@ -85,6 +85,7 @@ function cleanupRoadmapPages(docsRoot) {
         // 3. Очищаем/перезаписываем страницу index.md
         if (fs.existsSync(indexPath)) {
             const title = lang === 'ru' ? 'Планы' : 'Roadmap';
+            // fixme: move to md-template
             const emptyContent = `---\ntitle: ${title}\nsectionType: Page\narm: арм_техписатель\n---\n\n*Данные временно недоступны.*`;
 
             fs.writeFileSync(indexPath, emptyContent, 'utf8');
@@ -167,6 +168,7 @@ async function runGeneration(options) {
         const tabsMarkup = generateTabsMarkup({ tabs, selectedIndex: 0 });
 
         const title = lang === 'ru' ? 'Планы' : 'Roadmap';
+        // fixme: move to md-template
         const frontmatter = `---\ntitle: ${title}\nsectionType: Page\narm: арм_техписатель\n---\n\n`;
         const content = frontmatter + tabsMarkup;
 

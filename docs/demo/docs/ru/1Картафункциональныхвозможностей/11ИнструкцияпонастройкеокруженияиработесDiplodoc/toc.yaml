@@ -1,0 +1,28 @@
+title: 1.1. Инструкция по настройке окружения и работе с Diplodoc
+href: index.yaml
+items:
+  - name: 1.1.1. Установка Node.js
+    href: 111УстановкаNodejs/index.md
+    include:
+      path: 111УстановкаNodejs/toc.yaml
+      mode: link
+  - name: 1.1.2. Установка VS Code
+    href: 112УстановкаVSCode/index.md
+    include:
+      path: 112УстановкаVSCode/toc.yaml
+      mode: link
+  - name: 1.1.3. Настройка VS Code
+    href: 113НастройкаVSCode/index.md
+    include:
+      path: 113НастройкаVSCode/toc.yaml
+      mode: link
+  - name: 1.1.4. Установка DiplodocHelper
+    href: 114УстановкаDiplodocHelper/index.md
+    include:
+      path: 114УстановкаDiplodocHelper/toc.yaml
+      mode: link
+  - name: 1.1.5. Служебные папки
+    href: 115Служебныепапки/index.md
+    include:
+      path: 115Служебныепапки/toc.yaml
+      mode: link

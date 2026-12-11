@@ -241,15 +241,43 @@ export async function runEmitFeatureMap(
         catalog.index[cfg.rowDimension],
     );
 
+    // Счётчики шапок колонок/строк. При включённом флаге — strict
+    // (без пересечений между значениями одного измерения), иначе — как раньше.
+    const tableCounter = cfg.useTableDimensionCountsAsUniqValues ? strictCountBy : countBy;
+
+    // Счётчики шапок колонок/строк.
+    let colCountMap: Record<string, number> = {};
+    let rowCountMap: Record<string, number> = {};
+
+    if (cfg.useTableDimensionCountsAsUniqValues) {
+        // Считаем физическое количество чипсов в каждой ячейке
+        for (const [key, bucket] of cells.entries()) {
+            const [c, r] = key.split('::');
+            colCountMap[c] = (colCountMap[c] ?? 0) + bucket.length;
+            rowCountMap[r] = (rowCountMap[r] ?? 0) + bucket.length;
+        }
+    } else {
+        // Старое поведение (уникальные модули)
+        colCountMap = countBy(catalog.modules, columnField);
+        if (isIncludeEmptyForDim(layout, cfg.columnDimension)) {
+            colCountMap[EMPTY_SLUG] = (catalog.index[cfg.columnDimension]?.[EMPTY_SLUG] || []).length;
+        }
+        rowCountMap = countBy(catalog.modules, rowField);
+        if (isIncludeEmptyForDim(layout, cfg.rowDimension)) {
+            rowCountMap[EMPTY_SLUG] = (catalog.index[cfg.rowDimension]?.[EMPTY_SLUG] || []).length;
+        }
+    }
+
     const thead = `<thead><tr><th></th>` +
         colItems.map(([cSlug, cIt]) => {
             const href = hrefOfDim(cfg.columnDimension, cSlug);
             const title = cIt.title || cSlug;
+            const count = (colCountMap[cSlug])
             return `<th class="fm-hdr">` +
                 `<button type="button" class="fm-hdr-btn" ` +
                 `data-strip="${esc(cfg.columnDimension)}" data-value="${esc(cSlug)}" ` +
                 `title="Клик — фильтр по «${esc(title)}»">` +
-                `${esc(title)}</button>` +
+                `${esc(title)} <small class="fm-chip-count">${count}</small></button>` +
                 (href
                     ? `<a class="fm-hdr-link" href="${encodeURI(href)}" target="_blank" rel="noopener" ` +
                     `title="Открыть страницу «${esc(title)}»">→</a>`
@@ -270,12 +298,14 @@ export async function runEmitFeatureMap(
 
             const href = hrefOfDim(cfg.rowDimension, rSlug);
             const title = rIt.title || rSlug;
+            const count = (rowCountMap[rSlug])
+
             const th =
                 `<th class="fm-hdr">` +
                 `<button type="button" class="fm-hdr-btn" ` +
                 `data-strip="${esc(cfg.rowDimension)}" data-value="${esc(rSlug)}" ` +
                 `title="Клик — фильтр по «${esc(title)}»">` +
-                `${esc(title)}</button>` +
+                `${esc(title)} <small class="fm-chip-count">${count}</small></button>` +
                 (href
                     ? `<a class="fm-hdr-link" href="${encodeURI(href)}" target="_blank" rel="noopener" ` +
                     `title="Открыть страницу «${esc(title)}»">→</a>`
@@ -295,7 +325,10 @@ export async function runEmitFeatureMap(
         `<button type="button" class="fm-reset-all" disabled>${esc(cfg.resetButtonText)}</button>` +
         `</div>`;
 
+    const uniqCountsAttr = cfg.useTableDimensionCountsAsUniqValues ? ' data-uniq-counts="1"' : '';
+
     // --- итоговый md ---
+    // fixme: move to md-template
     const md = `---
 title: ${cfg.title}
 sectionType: ${cfg.sectionType}
@@ -304,7 +337,7 @@ arm: арм_техписатель
 
 # ${cfg.title}
 
-<div data-feature-map data-dims="${esc(allDims.join(','))}">
+<div data-feature-map data-dims="${esc(allDims.join(','))}"${uniqCountsAttr}>
 ${stripsMarkup}
 ${toolbar}
 ${grid}
@@ -379,4 +412,68 @@ function countBy(
         }
     }
     return out;
+}
+
+/**
+ * Strict-версия `countBy`: модуль учитывается в счётчике значения `v`
+ * измерения `field`, только если в этом измерении у него **ровно одно**
+ * значение, и оно равно `v`. Мультизначные модули (например
+ * `layers: [ui, cli]`) пропускаются — они «пересекаются» сразу с
+ * несколькими метриками одного измерения, и их нельзя честно отнести
+ * ни к одной из них.
+ *
+ * Используется для счётчиков в шапках колонок/строк, когда в конфиге
+ * включён флаг `useTableDimensionCountsAsUniqValues`.
+ */
+function strictCountBy(
+    modules: Record<string, CatalogModule>,
+    field: string,
+): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const mod of Object.values(modules)) {
+        const vs = mod[field];
+        if (!Array.isArray(vs)) continue;
+        const uniq = new Set(vs.map(String));
+        if (uniq.size !== 1) continue;
+        const key = uniq.values().next().value as string;
+        out[key] = (out[key] ?? 0) + 1;
+    }
+    return out;
+}
+
+// В index.ts
+export function calculateTableCounts(
+    cells: Map<string, any[]>,
+    catalogModules: Record<string, any>,
+    columnField: string,
+    rowField: string,
+    useUniq: boolean,
+    countByFn: (mods: any, field: string) => Record<string, number>,
+    layout: any,
+    colDim: string,
+    rowDim: string,
+    EMPTY_SLUG: string,
+    isIncludeEmptyForDimFn: (layout: any, dim: string) => boolean,
+    catalogIndex: Record<string, Record<string, string[]>>
+) {
+    let colCountMap: Record<string, number> = {};
+    let rowCountMap: Record<string, number> = {};
+
+    if (useUniq) {
+        for (const [key, bucket] of cells.entries()) {
+            const [c, r] = key.split('::');
+            colCountMap[c] = (colCountMap[c] ?? 0) + bucket.length;
+            rowCountMap[r] = (rowCountMap[r] ?? 0) + bucket.length;
+        }
+    } else {
+        colCountMap = countByFn(catalogModules, columnField);
+        if (isIncludeEmptyForDimFn(layout, colDim)) {
+            colCountMap[EMPTY_SLUG] = (catalogIndex[colDim]?.[EMPTY_SLUG] || []).length;
+        }
+        rowCountMap = countByFn(catalogModules, rowField);
+        if (isIncludeEmptyForDimFn(layout, rowDim)) {
+            rowCountMap[EMPTY_SLUG] = (catalogIndex[rowDim]?.[EMPTY_SLUG] || []).length;
+        }
+    }
+    return { colCountMap, rowCountMap };
 }

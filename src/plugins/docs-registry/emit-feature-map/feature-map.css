@@ -543,7 +543,17 @@ color: var(--brand-on-dark) !important;
 border-color: var(--brand-color);
 }
 
-[data-feature-map] .fm-hdr-btn:focus { outline: 2px solid var(--brand-color); outline-offset: -2px; }
+[data-feature-map] .fm-hdr-btn:focus { outline: none; }
+[data-feature-map] .fm-hdr-btn:focus-visible { outline: 2px solid var(--brand-color); outline-offset: -2px; }
+
+/* стили для исключающего фильтра у заголовков */
+[data-feature-map] .fm-grid thead .fm-hdr-btn.is-exclude,
+[data-feature-map] .fm-grid tbody .fm-hdr-btn.is-exclude {
+  border-color: var(--brand-color) !important;
+  border-style: dashed !important;
+  color: var(--brand-color) !important;
+  background: transparent !important;
+}
 
 [data-feature-map] .fm-hdr-btn.is-peer {
 border-color: var(--brand-color) !important;
@@ -726,4 +736,15 @@ background: var(--sys-bg-preview) !important;
 [data-feature-map].is-expanded .fm-grid th:first-child,
 [data-feature-map].is-expanded .fm-grid td:first-child {
   min-width: calc(var(--fm-first-col-width) * var(--fm-chip-zoom, 1));
+}
+
+[data-feature-map] .fm-hdr-btn .fm-chip-count {
+  display: inline-block;
+  min-width: 3ch;           /* максимум 3 цифры */
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  margin-left: 4px;
+  opacity: 0.85;
+  font-size: 0.9em;
+  flex-shrink: 0;           /* счётчик не сжимается */
 }

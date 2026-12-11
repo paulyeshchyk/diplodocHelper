@@ -1,0 +1,32 @@
+href: index.yaml
+navigation:
+  logo:
+    url: https://github.com/paulyeshchyk/diplodocHelper
+    dark:
+      icon: _assets/images/Logo.png
+    light:
+      icon: _assets/images/Logo.png
+  header:
+    leftItems:
+      - text: Diplodoc helper
+        type: link
+        url: index.html
+    rightItems:
+      - type: controls
+      - type: link
+        icon: _assets/images/mindmap.png
+        url: ru/contexts/index.html
+      - type: link
+        icon: _assets/images/info.png
+        url: ru/ОПрограмме/index.html
+items:
+  - name: 1. Карта функциональных возможностей
+    href: 1Картафункциональныхвозможностей/index.md
+    include:
+      path: 1Картафункциональныхвозможностей/toc.yaml
+      mode: link
+  - name: 2. Импорт Бизнес объектов
+    href: 2ИмпортБизнесобъектов/index.md
+    include:
+      path: 2ИмпортБизнесобъектов/toc.yaml
+      mode: link

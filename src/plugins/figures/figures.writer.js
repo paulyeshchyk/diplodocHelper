@@ -158,6 +158,7 @@ function writeFigureList(outputDir, figures, lang) {
     const container =
         `<div class="figures-container" data-view="list">\n` + tableHtml + '\n' + gridHtml + '\n' + `</div>`;
 
+    // fixme: move to md-template
     const md = `---\ntitle: ${title}\nsectionType: Page\narm: арм_техписатель\n---\n\n` + `# ${title}\n\n${switcher}\n\n${container}\n`;
 
     fs.writeFileSync(path.join(outputDir, 'index.md'), md, 'utf8');

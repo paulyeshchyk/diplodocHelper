@@ -1,0 +1,38 @@
+title: 1.2. Сценарии использования
+href: index.yaml
+items:
+  - name: 1.2.1.1. Режимы работы - CLI
+    href: 1211РежимыработыCLI/index.md
+    include:
+      path: 1211РежимыработыCLI/toc.yaml
+      mode: link
+  - name: 1.2.1.2. Режим работы - Сборочный пайплайн
+    href: 1212РежимработыСборочныйпайплайн/index.md
+    include:
+      path: 1212РежимработыСборочныйпайплайн/toc.yaml
+      mode: link
+  - name: 1.2.1.3. Связи
+    href: 1213Связи/index.md
+    include:
+      path: 1213Связи/toc.yaml
+      mode: link
+  - name: 1.2.1.4. Модель данных
+    href: 1214Модельданных/index.md
+    include:
+      path: 1214Модельданных/toc.yaml
+      mode: link
+  - name: 1.2.1.5. Конфигурации
+    href: 1215Конфигурации/index.md
+    include:
+      path: 1215Конфигурации/toc.yaml
+      mode: link
+  - name: 1.2.1.6. Пример - MES-проект
+    href: 1216ПримерMESпроект/index.md
+    include:
+      path: 1216ПримерMESпроект/toc.yaml
+      mode: link
+  - name: 1.2.1.7. CLI cheatsheet
+    href: 1217CLIcheatsheet/index.md
+    include:
+      path: 1217CLIcheatsheet/toc.yaml
+      mode: link

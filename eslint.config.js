@@ -29,6 +29,13 @@ module.exports = [
             jsdoc: jsdocPlugin,
         },
         rules: {
+            "no-warning-comments": [
+                "warn",
+                {
+                    terms: ["todo", "fixme"],
+                    location: "start" // Matches comments starting with TODO/FIXME (case-insensitive)
+                }
+            ],
             // Включаем проверку импортов
             'import/no-unresolved': [
                 'error',

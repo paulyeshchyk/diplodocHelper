@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { DOCS_DIR } from '../_paths.ts';
-import { runEmitFeatureMap } from './index.ts';
+import { calculateTableCounts, runEmitFeatureMap } from './index.ts';
 
 /**
  * Тестовые константы. Вынесены в верх файла, чтобы при рефакторинге
@@ -661,5 +661,33 @@ describe('feature-map.runEmitFeatureMap — path overrides (57.5)', () => {
         expect(attrs.family).toEqual(['__empty__']);
 
         fs.rmSync(path.join(DOCS_DIR, '_registry', 'layout.json'), { force: true });
+    });
+});
+
+describe('calculateTableCounts', () => {
+    const mockCells = new Map([
+        ['l1::f1', [{}, {}]], // 2 модуля в ячейке
+        ['l2::f1', [{}]],     // 1 модуль
+        ['l1::f2', [{}]],     // 1 модуль
+    ]);
+
+    const countByFn = () => ({ 'l1': 3, 'l2': 1, 'f1': 3, 'f2': 1 });
+
+    it('должен считать модули (старое поведение, флаг выключен)', () => {
+        const result = calculateTableCounts(
+            mockCells, {}, '', '', false, countByFn, {}, '', '', 'EMPTY', () => false, {}
+        );
+        expect(result.colCountMap['l1']).toBe(3);
+        expect(result.colCountMap['l2']).toBe(1);
+    });
+
+    it('должен считать физические элементы в ячейках (флаг включен)', () => {
+        const result = calculateTableCounts(
+            mockCells, {}, '', '', true, countByFn, {}, '', '', 'EMPTY', () => false, {}
+        );
+        expect(result.colCountMap['l1']).toBe(3); // 2 + 1
+        expect(result.colCountMap['l2']).toBe(1);
+        expect(result.rowCountMap['f1']).toBe(3); // 2 + 1
+        expect(result.rowCountMap['f2']).toBe(1);
     });
 });

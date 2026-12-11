@@ -2,6 +2,7 @@
 
 /** @import {ContextMap} from '../model/contextmap.model' */
 
+// fixme: move to md - template
 const INDEX_MD_DEFAULT_CONTENT = (/** @type {string} */ title) =>
     ['---', `title: ${title}`, `sectionType: Page`, `arm: арм_техписатель`, '---'].join('\n');
 

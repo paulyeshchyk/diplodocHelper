@@ -1,0 +1,29 @@
+{
+    "compilerOptions": {
+        "allowImportingTsExtensions": true,
+        "allowJs": true,
+        "checkJs": true,
+        "noEmit": true,
+        "strict": true,
+        "target": "ES2020",
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "resolveJsonModule": true,
+        "types": [
+            "node"
+        ]
+    },
+    "include": [
+        "plugins/**/*.js",
+        "plugins/**/*.ts",
+        "global.d.ts"
+    ],
+    "exclude": [
+        "**/*breadcrumb.template.js",
+        "**/*.test.js",
+        "**/*.test.ts",
+        "**/contentNavigator/**"
+    ]
+}

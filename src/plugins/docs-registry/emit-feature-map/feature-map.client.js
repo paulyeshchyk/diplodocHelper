@@ -14,6 +14,9 @@
     expanded: false,
     fontScale: 1,
     chipScale: 1,        // NEW — коэффициент габаритов чипа
+    uniqCounts: false,
+    rowDim: '',
+    colDim: '',
   };
 
   const ZOOM_LEVELS = [0.75, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2];
@@ -89,13 +92,18 @@
     calculateRowHeights: function () {
       let maxRows = 1;
       Dom.cells.forEach(function (td) {
-        const chips = td.querySelectorAll('.fm-chip');
+        // Игнорируем чипсы, скрытые компактным режимом
+        const chips = Array.from(td.querySelectorAll('.fm-chip')).filter(function (c) {
+          return !c.classList.contains('fm-compact-hidden');
+        });
         const count = chips.length;
         if (count > 0) {
           const cols = Math.ceil(Math.sqrt(count));
           const rows = Math.ceil(count / cols);
           td.style.setProperty('--fm-cell-cols', cols);
           if (rows > maxRows) maxRows = rows;
+        } else {
+          td.style.setProperty('--fm-cell-cols', 1);
         }
       });
 
@@ -108,7 +116,10 @@
       void Dom.root.offsetHeight; // Форсируем reflow
 
       Dom.cells.forEach(function (td) {
-        const chipsInCell = td.querySelectorAll('.fm-chip');
+        // Игнорируем чипсы, скрытые компактным режимом
+        const chipsInCell = Array.from(td.querySelectorAll('.fm-chip')).filter(function (c) {
+          return !c.classList.contains('fm-compact-hidden');
+        });
         const count = chipsInCell.length;
         if (!count) return;
 
@@ -124,7 +135,6 @@
         chipsInCell.forEach(function (chip) {
           let textEl = chip.querySelector('.fm-chip-text');
 
-          // Оборачиваем текст при первом запуске
           if (!textEl) {
             const fullText = chip.textContent.trim();
             chip.textContent = '';
@@ -205,14 +215,17 @@
     applyCompactView: function () {
       const kept = new Set();
 
+      // 1. Скрываем несовпавшие чипсы и показываем совпавшие
       Dom.moduleChips.forEach(function (chip) {
-        // ВАЖНО: useHover = false, чтобы таблица не прыгала при наведении
         if (FilterEngine.matchesFilters(Utils.attrsOf(chip), false)) {
           kept.add(chip);
+          chip.classList.remove('fm-compact-hidden');
+        } else {
+          chip.classList.add('fm-compact-hidden');
         }
       });
 
-      // Скрываем строки
+      // 2. Скрываем пустые строки
       const bodyRows = Dom.grid.querySelectorAll('tbody tr');
       bodyRows.forEach(function (tr) {
         let hasKept = false;
@@ -222,7 +235,7 @@
         tr.classList.toggle('fm-compact-hidden', !hasKept);
       });
 
-      // Скрываем колонки
+      // 3. Скрываем пустые колонки
       const headerRow = Dom.grid.querySelector('thead tr');
       if (!headerRow) return;
 
@@ -250,12 +263,20 @@
           }
         });
       }
+
+      // 4. Пересчитываем сетку с учётом скрытых чипсов
+      Layout.calculateRowHeights();
+      Layout.applyChipLineClamp();
     },
 
     clearCompactView: function () {
+      // Показываем все чипсы, строки и колонки
       Dom.grid.querySelectorAll('.fm-compact-hidden').forEach(function (el) {
         el.classList.remove('fm-compact-hidden');
       });
+      // Пересчитываем сетку обратно
+      Layout.calculateRowHeights();
+      Layout.applyChipLineClamp();
     }
   };
 
@@ -264,28 +285,95 @@
   // =========================================================================
   const View = {
     updateStripCounts: function () {
-      const visibleModules = [];
+      // 1. Собираем видимые чипсы (DOM-элементы), прошедшие фильтр
+      const visibleChips = [];
       Dom.moduleChips.forEach(function (c) {
         if (FilterEngine.matchesFilters(Utils.attrsOf(c), !State.compactMode)) {
-          visibleModules.push(Utils.attrsOf(c));
+          visibleChips.push(c);
         }
       });
 
+      // 2. Считаем точное кол-во чипсов по строкам и колонкам (если uniqCounts)
+      const rowCounts = {};
+      const colCounts = {};
+
+      if (State.uniqCounts) {
+        const headerTr = Dom.grid.querySelector('thead tr');
+        visibleChips.forEach(function (c) {
+          const td = c.closest('td');
+          if (!td) return;
+          const tr = td.closest('tr');
+          if (!tr) return;
+
+          // Считаем по строкам
+          const rowTh = tr.querySelector('th');
+          if (rowTh) {
+            const btn = rowTh.querySelector('.fm-hdr-btn');
+            if (btn && btn.dataset.value) {
+              const rVal = btn.dataset.value;
+              rowCounts[rVal] = (rowCounts[rVal] || 0) + 1;
+            }
+          }
+
+          // Считаем по колонкам
+          if (headerTr) {
+            const colIndex = Array.from(tr.children).indexOf(td);
+            if (colIndex > 0 && headerTr.children[colIndex]) {
+              const btn = headerTr.children[colIndex].querySelector('.fm-hdr-btn');
+              if (btn && btn.dataset.value) {
+                const cVal = btn.dataset.value;
+                colCounts[cVal] = (colCounts[cVal] || 0) + 1;
+              }
+            }
+          }
+        });
+      }
+
+      // 3. Обновляем текст счётчиков
       Dom.filterChips.forEach(function (chip) {
         const dim = chip.dataset.strip;
         const val = chip.dataset.value;
-        let count = 0;
+        const isSelected = State.selected[dim].include.has(val) || State.selected[dim].exclude.has(val);
 
-        visibleModules.forEach(function (a) {
-          if (a[dim] && a[dim].indexOf(val) >= 0) count++;
-        });
+        const isHdr = chip.classList.contains('fm-hdr-btn');
+        const isRow = isHdr && chip.closest('tbody') !== null;
+
+        let count = 0;
+        let anyMatch = false;
+
+        if (State.uniqCounts && isHdr) {
+          // Если это шапка строки/колонки и флаг включен — берём посчитанное из DOM
+          count = isRow ? (rowCounts[val] || 0) : (colCounts[val] || 0);
+          // anyMatch проверяем, чтобы не блокировать клик, если чипсы есть, но они "пересекаются"
+          anyMatch = visibleChips.some(function (c) {
+            return (Utils.attrsOf(c)[dim] || []).indexOf(val) >= 0;
+          });
+        } else {
+          // Старое поведение для strip-чипов и при выключенном флаге
+          const seenModules = new Set();
+          visibleChips.forEach(function (c) {
+            const a = Utils.attrsOf(c);
+            if ((a[dim] || []).indexOf(val) >= 0) {
+              anyMatch = true;
+              // Если это strip-чип, считаем УНИКАЛЬНЫЕ модули, чтобы избежать дублей
+              const isHdrChip = c.classList.contains('fm-hdr-btn');
+              if (!isHdrChip) {
+                const modId = c.dataset.module || c; // fallback на сам DOM-элемент
+                if (!seenModules.has(modId)) {
+                  seenModules.add(modId);
+                  count++;
+                }
+              } else {
+                count++; // Для шапок при выключенном флаге считаем просто количество чипсов
+              }
+            }
+          });
+        }
 
         const countEl = chip.querySelector('.fm-chip-count');
         if (countEl) countEl.textContent = count;
 
-        const isSelected = State.selected[dim].include.has(val) || State.selected[dim].exclude.has(val);
-
-        if (count === 0 && !isSelected) {
+        if (!anyMatch && !isSelected) {
           chip.style.opacity = '0.4';
           chip.style.pointerEvents = 'none';
           chip.style.cursor = 'default';
@@ -591,6 +679,10 @@
         State.selected[k] = { include: new Set(), exclude: new Set() };
         State.hovered[k] = null;
       });
+
+      State.uniqCounts = Dom.root.dataset.uniqCounts === '1';
+      State.rowDim = Dom.root.dataset.rowDim || '';
+      State.colDim = Dom.root.dataset.colDim || '';
 
       Layout.calculateRowHeights();
       Layout.applyChipLineClamp();

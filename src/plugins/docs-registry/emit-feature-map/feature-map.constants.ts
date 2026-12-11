@@ -35,6 +35,7 @@ export const DEFAULT_FEATURE_MAP_CONFIG: FeatureMapConfig = {
     resetButtonText: 'Сбросить все',
     emptyCellSymbol: '·',
     chipLabelField: 'ident',
+    useTableDimensionCountsAsUniqValues: true,
 };
 
 

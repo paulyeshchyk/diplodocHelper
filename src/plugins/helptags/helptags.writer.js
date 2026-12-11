@@ -11,6 +11,7 @@ const path = require('path');
  * @param {string} title
  */
 function writeHelptagsIndex(outputDir, sortedTags, helptagMap, lang, title) {
+    // fixme: move to md-template
     let mdContent = ['---', `title: ${title}`, `sectionType: Page`, `arm: арм_техписатель`, '---', '', `# ${title}`, ''].join('\n');
     let currentLetter = '';
 

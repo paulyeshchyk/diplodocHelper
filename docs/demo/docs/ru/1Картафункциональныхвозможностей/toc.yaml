@@ -1,0 +1,28 @@
+title: 1. Карта функциональных возможностей
+href: index.yaml
+items:
+  - name: 1.1. Инструкция по настройке окружения и работе с Diplodoc
+    href: 11ИнструкцияпонастройкеокруженияиработесDiplodoc/index.md
+    include:
+      path: 11ИнструкцияпонастройкеокруженияиработесDiplodoc/toc.yaml
+      mode: link
+  - name: 1.2. Сценарии использования
+    href: 12Сценариииспользования/index.md
+    include:
+      path: 12Сценариииспользования/toc.yaml
+      mode: link
+  - name: 1.3. Добавление фичи
+    href: 13Добавлениефичи/index.md
+    include:
+      path: 13Добавлениефичи/toc.yaml
+      mode: link
+  - name: 1.4. Валидация полей
+    href: 14Валидацияполей/index.md
+    include:
+      path: 14Валидацияполей/toc.yaml
+      mode: link
+  - name: Листинги
+    href: Листинги/index.md
+    include:
+      path: Листинги/toc.yaml
+      mode: link
