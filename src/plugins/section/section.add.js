@@ -24,7 +24,8 @@ const {
 const { resolveModuleUi } = require('../utils/module-ui.js');
 
 const { deriveIndexFromTitle } = require('../linter/linter.section-index.js');
-
+const { TocYamlEntryInsertByIndex } = require('../utils/yaml.toc.entry');
+const { reindexDirectory } = require('../reindexer/reindexer.directories.js');
 
 /**
  * Создание раздела.
@@ -109,13 +110,29 @@ async function run(opts) {
             sectionIndex
         );
 
-        TocYamlEntryPatchItems(
+        const targetIndex = hasIndex
+            ? sectionIndex
+            : (deriveIndexFromTitle(userSectionName) || '');
+        const insertResult = TocYamlEntryInsertByIndex(
             targetDir,
             fullTitle,
-            sectionType.value,
             folderResult.folderName,
-            sectionIndex
+            targetIndex,
         );
+        if (insertResult.reason === 'invalid') {
+            ui.warn(insertResult.warning);
+        }
+
+        // переиндексация: раздвигает соседей с конфликтующим/меньшим индексом
+        const reindexWarnings = reindexDirectory(targetDir, {
+            sortOrder: 'ascending',
+            sortKind: 'nonIndexedBottom',
+            pageCascade: 'own',
+            fixBrokenIndices: false,
+        });
+        for (const w of reindexWarnings) {
+            ui.warn(w.message);
+        }
 
         ui.info(
             translate(nls_ts.plugin.section.create.info.success, fullTitle, sectionType.label)

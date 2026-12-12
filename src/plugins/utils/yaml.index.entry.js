@@ -13,14 +13,21 @@ function IndexYamlEntryPatchHRef(parentDir, oldFolderName, newFolderName, compos
     if (!fs.existsSync(indexPath)) return;
 
     let content = fs.readFileSync(indexPath, 'utf8');
+    const escaped = String(oldFolderName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-    content = content.replace(new RegExp(`(href:\\s*)${oldFolderName}/`, 'g'), `$1${newFolderName}/`);
-
-    const selfRegex = new RegExp(`(\\s*-\\s+title:\\s*)([^\\n]+)(\\n\\s+href:\\s+)${oldFolderName}/index\\.md`, 'g');
-    content = content.replace(selfRegex, `$1${composedTitle}$3${newFolderName}/index.md`);
+    const selfRegex = new RegExp(
+        `(\\s*-\\s+title:\\s*)([^\\n]+)(\\n\\s+href:\\s+)${escaped}/index\\.md`,
+        'g',
+    );
+    content = content.replace(
+        new RegExp(`(href:\\s*)${escaped}/`, 'g'),
+        (_m, g1) => `${g1}${newFolderName}/`,
+    );
+    content = content.replace(selfRegex, (_m, g1, _title, g3) => `${g1}${composedTitle}${g3}${newFolderName}/index.md`);
 
     fs.writeFileSync(indexPath, content, 'utf8');
 }
+
 /**
  * Обновляет index.yaml
  * @param {string} folderPath

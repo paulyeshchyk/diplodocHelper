@@ -24,7 +24,10 @@ const {
 const { updateLinksAfterRename } = require('../../commands/diplodoc-helper.links.md.js');
 const { resolveModuleUi } = require('../utils/module-ui.js');
 
+const { TocYamlEntryMoveByIndex } = require('../utils/yaml.toc.entry.js')
+
 const { deriveIndexFromTitle, setSectionIndex } = require('../linter/linter.section-index.js');
+const { reindexDirectory } = require('../reindexer/reindexer.directories.js');
 
 /**
  * @param {Record<string, unknown>} opts
@@ -63,21 +66,21 @@ async function run(opts) {
     const newSectionTypeObj = newSectionObject.newSectionType;
     const isIndexed = isIndexedSectionType(newSectionTypeObj);
 
-    // --- индекс для папки / toc / yaml (как в старом коде: '' для неиндексируемых) ---
     let finalIndex = newSectionObject.userIndex?.trim() || '';
-    if (!isIndexed) {
-        finalIndex = '';
-    }
+    if (!isIndexed) finalIndex = '';
 
-    // --- индекс, который должен оказаться в frontmatter .md ---
-    // для неиндексируемых Page — берём префикс из title
+    // эффективный индекс для позиционирования в toc
+    const oldEffectiveIndex = String(currentIndex || '').trim()
+        || deriveIndexFromTitle(currentPureTitle)
+        || '';
+    const newEffectiveIndex = isIndexed
+        ? finalIndex
+        : (deriveIndexFromTitle(newPureTitle) || '');
+    const indexChanged = oldEffectiveIndex !== newEffectiveIndex;
+
     const mdSectionIndex = isIndexed
         ? finalIndex
         : (deriveIndexFromTitle(newPureTitle) || '');
-
-    const isIndexChanged = (currentIndex || '') !== mdSectionIndex;
-    const isTypeChanged = currentSectionType !== newSectionTypeObj.value;
-    const needSorting = isIndexChanged || isTypeChanged;
 
     const fullTitle = composeFullTitle(finalIndex, newSectionTypeObj, newPureTitle);
     const newFolderName = composeFolderName(finalIndex, newSectionTypeObj, newPureTitle);
@@ -115,14 +118,16 @@ async function run(opts) {
     let finalFolderName = oldFolderName;
 
     try {
-        TocYamlEntryUpdateOrAppend(
-            parentDir,
-            oldFolderName,
-            fullTitle,
-            finalFolderName,
-            newSectionTypeObj.value,
-            finalIndex
-        );
+        if (indexChanged) {
+            TocYamlEntryMoveByIndex(
+                parentDir, oldFolderName, fullTitle, newFolderName, newEffectiveIndex,
+            );
+        } else {
+            TocYamlEntryUpdateOrAppend(
+                parentDir, oldFolderName, fullTitle, finalFolderName,
+                newSectionTypeObj.value, finalIndex,
+            );
+        }
 
         if (newFolderName !== oldFolderName) {
             finalFolderName = DiplodocSectionPatch(
@@ -151,14 +156,15 @@ async function run(opts) {
         const effectiveOldPath = oldFolderPath;
         const effectiveNewPath = path.join(parentDir, finalFolderName);
         await updateLinksAfterRename(effectiveOldPath, effectiveNewPath, projectRoot, '**удалено**');
-
-        if (needSorting) {
-            console.log('Параметры сортировки изменились. Запускаем sortTocItems...');
-            sortTocItems(parentDir);
-        } else {
-            console.log('Изменилось только имя. Сортировка пропущена.');
+        if (indexChanged) {
+            const reindexWarnings = reindexDirectory(parentDir, {
+                sortOrder: 'ascending',
+                sortKind: 'nonIndexedBottom',
+                pageCascade: 'own',
+                fixBrokenIndices: false,
+            });
+            for (const w of reindexWarnings) ui.warn(w.message);
         }
-
         ui.info(
             translate(nls_ts.plugin.section.rename.info.success, oldFolderName, finalFolderName)
         );

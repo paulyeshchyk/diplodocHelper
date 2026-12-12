@@ -6,6 +6,9 @@ const YAML = require('yaml');
 
 const { FrontMatterFiles, FrontMatterToc } = require('../model/frontmatter.model');
 const { IndexMdEntryReadIndex } = require('./md.index.entry');
+const { getSectionMetadata } = require('./frontmatter.section.metadata');
+const { deriveIndexFromTitle } = require('../linter/linter.section-index');
+const { parseIndex, compareParsed } = require('./position.algorithm');
 
 /**
  * Сортирует элементы toc.yaml, сохраняя форматирование
@@ -22,65 +25,38 @@ function sortTocItems(baseDir, sortOrder = 'ascending', sortKind = 'nonIndexedBo
 
     // Картируем массив с сохранением исходного порядкового номера (originalIndex)
     // Это гарантирует, что элементы без индексов не перемешаются между собой!
-    const itemsWithPositions = tocData.items.map(
-        (/** @type {{ [x: string]: string; }} */ item, /** @type {any} */ idx) => {
-            const href = item[FrontMatterToc.ITEMS_HREF] || '';
-            const folderName = href.split('/')[0];
+    const itemsWithPositions = tocData.items.map((/** @type {{ [x: string]: string; }} */ item, /** @type {any} */ idx) => {
+        const href = item[FrontMatterToc.ITEMS_HREF] || '';
+        const folderName = href.split('/')[0];
+        let sectionIndex = '';
 
-            let sectionIndex = null;
-            if (folderName) {
-                const childFolderPath = path.join(baseDir, folderName);
+        if (folderName) {
+            const idxPath = path.join(baseDir, folderName, FrontMatterFiles.INDEX_MD);
+            if (fs.existsSync(idxPath)) {
                 try {
-                    // Читаем индекс из index.md
-                    const readIdx = IndexMdEntryReadIndex(childFolderPath);
-                    if (readIdx !== undefined && readIdx !== null && readIdx !== '') {
-                        sectionIndex = parseInt(readIdx, 10);
-                    }
-                } catch (e) {
-                    console.error(e);
-                }
+                    const content = fs.readFileSync(idxPath, 'utf8');
+                    const meta = getSectionMetadata(content);
+                    sectionIndex =
+                        (meta.sectionIndex && String(meta.sectionIndex)) ||
+                        deriveIndexFromTitle(meta.pureTitle) ||
+                        '';
+                } catch { /* noop */ }
             }
-
-            return {
-                item,
-                index: sectionIndex ? (isNaN(sectionIndex) ? null : sectionIndex) : null,
-                originalIndex: idx, // сохраняем позицию, которая была в файле ДО сортировки
-            };
         }
-    );
+        return { item, sectionIndex, parsed: parseIndex(sectionIndex), originalIndex: idx };
+    });
 
-    // Разделяем на индексированные и неиндексированные
-    const indexed = itemsWithPositions.filter((/** @type {{ index: null; }} */ i) => i.index !== null);
-    const nonIndexed = itemsWithPositions.filter((/** @type {{ index: null; }} */ i) => i.index === null);
+    const indexed = itemsWithPositions.filter((/** @type {{ parsed: null; }} */ i) => i.parsed !== null);
+    const nonIndexed = itemsWithPositions.filter((/** @type {{ parsed: null; }} */ i) => i.parsed === null);
 
-    // Сортируем индексированные по их index
-    // Если индексы равны, сохраняем их исходный порядок (originalIndex)
-    indexed.sort(
-        (
-            /** @type {{ index: number; originalIndex: number; }} */ a,
-            /** @type {{ index: number; originalIndex: number; }} */ b
-        ) => {
-            if (a.index === b.index) {
-                return a.originalIndex - b.originalIndex;
-            }
-            return sortOrder === 'ascending' ? a.index - b.index : b.index - a.index;
-        }
-    );
+    indexed.sort((/** @type {{ parsed: number[]; originalIndex: number; }} */ a, /** @type {{ parsed: number[]; originalIndex: number; }} */ b) => {
+        const cmp = compareParsed(a.parsed, b.parsed);
+        if (cmp !== 0) return sortOrder === 'ascending' ? cmp : -cmp;
+        return a.originalIndex - b.originalIndex;
+    });
+    nonIndexed.sort((/** @type {{ originalIndex: number; }} */ a, /** @type {{ originalIndex: number; }} */ b) => a.originalIndex - b.originalIndex);
 
-    // Неиндексированные элементы мы ВООБЩЕ НЕ СОРТИРУЕМ,
-    // только сохраняем их исходный порядок относительно друг друга
-    nonIndexed.sort(
-        (/** @type {{ originalIndex: number; }} */ a, /** @type {{ originalIndex: number; }} */ b) =>
-            a.originalIndex - b.originalIndex
-    );
-
-    // Собираем итоговый массив обратно
-    let finalOrderedEntries = buildOrderedArray(sortKind, nonIndexed, indexed);
-
-    // Извлекаем чистые объекты обратно в tocData
-    tocData.items = finalOrderedEntries.map(entry => entry.item);
-
-    // Записываем в файл
+    tocData.items = buildOrderedArray(sortKind, nonIndexed, indexed).map(e => e.item);
     fs.writeFileSync(tocPath, YAML.stringify(tocData), 'utf8');
 }
 

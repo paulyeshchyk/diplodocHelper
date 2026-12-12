@@ -1,192 +1,295 @@
 // src/core/reindex.js
+'use strict';
 
 const fs = require('fs');
 const path = require('path');
 
-const { FrontMatterFiles, FrontMatterSectionTypesIndexed } = require('../model/frontmatter.model');
+const {
+    FrontMatterFiles,
+    FrontMatterToc,
+    FrontMatterSectionTypesIndexed2,
+} = require('../model/frontmatter.model');
 
 const { getSectionMetadata } = require('../utils/frontmatter.section.metadata');
 const { sectionTypes } = require('../model/section.model');
 const { DiplodocSectionPatch } = require('../utils/diplodoc.flow');
 const { TocYamlFileLoad } = require('../utils/yaml.toc.file');
-
-const { TocYamlEntryPatch } = require('../utils/yaml.toc.entry');
-
+const { TocYamlEntryUpdateOrAppend } = require('../utils/yaml.toc.entry');
 const { sortTocItems } = require('../utils/yaml.toc.sort');
 const { IndexMdUpsert } = require('../utils/md.index.file');
+const { composeFullTitle } = require('../utils/frontmatter.section.title');
+const { TEMPLATE_FOLDER_NAME } = require('../model/frontmatter.templates');
+const { deriveIndexFromTitle } = require('../linter/linter.section-index.js');
 
-/** @import {SectionTypeOption} from '../model/section.model' */
+/** @import {SectionInfo} from  '../model/section.model'*/
 
 /**
- * Главная функция рекурсивной переиндексации (чистая логика)
- * @param {string} dir
- * @param {string} parentIndex
- * @param {string} sortOrder
- * @param {string} sortKind
+ * @typedef {Object} ReindexOptions
+ * @property {'ascending'|'descending'|'none'} [sortOrder]
+ * @property {'nonIndexedTop'|'nonIndexedBottom'} [sortKind]
+ * @property {'skip'|'inherit'|'own'} [pageCascade]
+ *   - own:     дети Page используют префикс из title Page (по умолчанию)
+ *   - inherit: дети Page наследуют префикс предка (старое поведение)
+ *   - skip:    не рекурсировать в Page
+ * @property {boolean} [fixBrokenIndices]
+ *   Если true — чинить потомков с неправильным префиксом. Если false — только warning.
+ */
+
+/** @typedef {{ type:string, message:string, sectionPath:string }} ReindexWarning */
+
+/**
+ * @param {string} rootDir
+ * @param {ReindexOptions} [options]
  * @returns {ReindexWarning[]}
  */
-function reindexDirectory(dir, parentIndex = '', sortOrder = 'ascending', sortKind = 'nonIndexedBottom') {
+function reindexDirectory(rootDir, options) {
+    const opts = {
+        sortOrder: options?.sortOrder ?? 'ascending',
+        sortKind: options?.sortKind ?? 'nonIndexedBottom',
+        pageCascade: options?.pageCascade ?? 'own',
+        fixBrokenIndices: options?.fixBrokenIndices ?? false,
+    };
+    return _reindexDir(rootDir, '', opts, new Set());
+}
+
+/**
+ * @param {string} dir
+ * @param {string} parentPrefix
+ * @param {Required<ReindexOptions>} opts
+ * @param {Set<string>} visited
+ * @returns {ReindexWarning[]}
+ */
+function _reindexDir(dir, parentPrefix, opts, visited) {
+    const absDir = path.resolve(dir);
+    if (visited.has(absDir)) {
+        console.log(`   (skip already visited) ${path.relative(process.cwd(), dir)}`);
+        return [];
+    }
+    visited.add(absDir);
+
     console.log(`Переиндексация: ${path.relative(process.cwd(), dir) || '.'}`);
 
-    const items = fs.readdirSync(dir, { withFileTypes: true });
-
-    const sections = items.filter(
-        item => item.isDirectory() && fs.existsSync(path.join(dir, item.name, FrontMatterFiles.INDEX_MD))
-    );
-
-    if (sections.length === 0) return [];
-
-    /** @type {ReindexWarning[]} */
-    let allWarnings = [];
-
-    const localSectionTypes = sectionTypes();
-    let localCounter = 0;
-
     const tocPath = path.join(dir, FrontMatterFiles.TOC_YAML);
-    let tocDoc = null;
+    if (!fs.existsSync(tocPath)) return [];
 
-    if (fs.existsSync(tocPath)) {
-        try {
-            tocDoc = TocYamlFileLoad(tocPath);
-        } catch (e) {
-            let msg = e instanceof Error ? e.message : String(e);
-            console.error(`❌ Ошибка загрузки toc.yaml в ${dir} \n ${msg}`);
-        }
+    let tocDoc;
+    try {
+        tocDoc = TocYamlFileLoad(tocPath);
+    } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        console.error(`❌ Ошибка загрузки toc.yaml в ${dir}\n   ${msg}`);
+        return [];
     }
 
-    for (const section of sections) {
-        const result = reindexAndRenameSection({
-            dir,
-            sectionName: section.name,
-            localCounter,
-            parentIndex,
-            localSectionTypes,
-            tocDoc,
-        });
-
-        allWarnings = allWarnings.concat(result.warnings || []);
-        localCounter = result.localCounter;
-
-        // Рекурсия
-        const childWarnings = reindexDirectory(
-            result.sectionPath,
-            result.currentIndex || parentIndex,
-            sortOrder,
-            sortKind
-        );
-        allWarnings = allWarnings.concat(childWarnings);
-    }
-
-    // Сортировка
-    if (tocDoc && sortOrder !== 'none') {
-        console.log(`   Сортируем toc.yaml (${sections.length} элементов)`);
-        sortTocItems(dir, sortOrder, sortKind);
-        console.log(`   toc.yaml отсортирован`);
-    }
-
-    return allWarnings;
-}
-
-/**
- * @param {Object} params
- * @param {string} params.dir
- * @param {string} params.sectionName
- * @param {number} params.localCounter
- * @param {string} [params.parentIndex]
- * @param {SectionTypeOption[]} params.localSectionTypes
- * @param {any} [params.tocDoc]
- * @returns {ReindexResult}
- */
-function reindexAndRenameSection({ dir, sectionName, localCounter, parentIndex = '', localSectionTypes, tocDoc }) {
-    const oldSectionPath = path.join(dir, sectionName);
-    const indexMdPath = path.join(oldSectionPath, FrontMatterFiles.INDEX_MD);
-
-    if (!fs.existsSync(indexMdPath)) {
-        return {
-            sectionPath: oldSectionPath,
-            currentIndex: '',
-            newFolderName: sectionName,
-            localCounter,
-            warnings: [],
-        };
-    }
-
-    const content = fs.readFileSync(indexMdPath, 'utf8');
-    const metadata = getSectionMetadata(content);
-
-    /** @type {ReindexWarning[]} */
+    const items = tocDoc?.items || [];
     const warnings = [];
+    let lastIndex = 0;
 
-    checkMissingSectionType(metadata, oldSectionPath, warnings);
-    checkTitleHasPrefix(metadata, oldSectionPath, warnings);
+    for (const item of items) {
+        // @ts-ignore
+        const href = item?.[FrontMatterToc.ITEMS_HREF] || '';
+        if (!href) continue;
 
-    /** @type {SectionTypeOption} */
-    const DEFAULT_SECTION_TYPE = {
-        name: 'Page',
-        label: 'Статья',
-        value: '',
-        description: '',
-    };
+        // ⬇⬇⬇ защита: только дети текущей папки, никаких ../ и абсолютных путей
+        if (
+            href.includes('..') ||
+            path.isAbsolute(href) ||
+            href.startsWith('/') ||
+            href.startsWith('\\')
+        ) {
+            console.log(`   skip non-child ref: ${href}`);
+            continue;
+        }
 
-    const sectionTypeObj = localSectionTypes.find(st => st.name === metadata.sectionType) || DEFAULT_SECTION_TYPE;
+        const folderName = href.split('/')[0];
+        if (!folderName) continue;
 
-    const sectionType = sectionTypeObj.name;
-    const pureTitle = metadata.pureTitle || sectionName;
-    let currentIndex = String(metadata.sectionIndex || '').trim();
+        const sectionPath = path.resolve(dir, folderName);
+        if (path.dirname(sectionPath) !== absDir) {
+            console.log(`   skip out-of-dir: ${sectionPath}`);
+            continue;
+        }
 
-    if (FrontMatterSectionTypesIndexed.includes(sectionType)) {
-        const hadManualIndex = !!currentIndex;
+        const indexMdPath = path.join(sectionPath, FrontMatterFiles.INDEX_MD);
+        if (!fs.existsSync(indexMdPath)) continue;
 
-        if (!currentIndex) {
-            localCounter++;
-            currentIndex = parentIndex ? `${parentIndex}.${localCounter}` : `${localCounter}`;
-        } else {
-            const parts = currentIndex.split('.');
-            const lastNum = parseInt(parts[parts.length - 1], 10);
-            if (!isNaN(lastNum)) {
-                localCounter = Math.max(localCounter, lastNum);
+        const content = fs.readFileSync(indexMdPath, 'utf8');
+        const metadata = getSectionMetadata(content);
+
+        checkMissingSectionType(metadata, sectionPath, warnings);
+        checkTitleHasPrefix(metadata, sectionPath, warnings);
+
+        const sectionTypeObj = resolveSectionType(metadata.sectionType);
+        const isIndexed = FrontMatterSectionTypesIndexed2.includes(sectionTypeObj.name);
+        const pureTitle = metadata.pureTitle || folderName;
+        const currentIndex = String(metadata.sectionIndex || '').trim();
+
+        let effectivePath = sectionPath;
+        let cascadePrefix;
+
+        if (isIndexed) {
+            const lastSeg = getLastSegment(currentIndex);
+            let newIndex;
+
+            if (!currentIndex) {
+                newIndex = formatIndex(parentPrefix, lastIndex + 1);
+            } else if (!hasPrefix(currentIndex, parentPrefix)) {
+                warnings.push({
+                    type: 'brokenPrefix',
+                    message:
+                        `Индекс "${currentIndex}" не соответствует префиксу "${parentPrefix}" ` +
+                        `(${path.basename(sectionPath)})`,
+                    sectionPath,
+                });
+                newIndex = opts.fixBrokenIndices
+                    ? formatIndex(parentPrefix, lastIndex + 1)
+                    : currentIndex;
+            } else if (lastSeg !== null && lastSeg <= lastIndex) {
+                newIndex = formatIndex(parentPrefix, lastIndex + 1);
+            } else {
+                newIndex = currentIndex;
             }
+
+            if (newIndex !== currentIndex) {
+                effectivePath = applyIndex(dir, sectionPath, pureTitle, sectionTypeObj, newIndex);
+                console.log(`   bumped ${currentIndex || '∅'} → ${newIndex}  ${path.basename(effectivePath)}`);
+            }
+
+            lastIndex = getLastSegment(newIndex) ?? lastIndex + 1;
+            cascadePrefix = newIndex;
+        } else {
+            // неиндексируемый (Page и т.п.)
+            const ownIndex = currentIndex || deriveIndexFromTitle(pureTitle) || '';
+
+            // Page с derived index участвует в нумерации братьев:
+            // если её индекс укладывается в последовательность — lastIndex растёт,
+            // если конфликтует — warning (folder не переименовываем, юзер разберётся).
+            if (ownIndex) {
+                const lastSeg = getLastSegment(ownIndex);
+                if (lastSeg !== null) {
+                    if (lastSeg <= lastIndex) {
+                        warnings.push({
+                            type: 'pageIndexConflict',
+                            message:
+                                `Page "${pureTitle}" имеет индекс "${ownIndex}", но на этом уровне ` +
+                                `уже есть индексы ≥ ${lastIndex}`,
+                            sectionPath,
+                        });
+                    } else {
+                        lastIndex = lastSeg;
+                    }
+                }
+            }
+
+            if (opts.pageCascade === 'skip') {
+                cascadePrefix = null;
+            } else if (opts.pageCascade === 'inherit') {
+                cascadePrefix = parentPrefix;
+            } else {
+                cascadePrefix = ownIndex;
+            }
+            console.log(`   no index: ${folderName} (own="${ownIndex}", prefix="${cascadePrefix ?? '∅'}")`);
         }
 
-        const sectionLabel = sectionTypeObj.label || '';
-        const newTitle = `${sectionLabel} ${currentIndex}. ${pureTitle}`;
-
-        IndexMdUpsert(oldSectionPath, pureTitle, sectionType, sectionLabel, currentIndex);
-
-        const newFolderName = DiplodocSectionPatch(oldSectionPath, pureTitle, sectionTypeObj, currentIndex);
-
-        const newSectionPath = path.join(dir, newFolderName);
-
-        if (tocDoc?.items) {
-            TocYamlEntryPatch(tocDoc, sectionName, newTitle);
+        if (cascadePrefix !== null) {
+            const childWarnings = _reindexDir(effectivePath, cascadePrefix, opts, visited);
+            warnings.push(...childWarnings);
         }
-
-        console.log(`   ${hadManualIndex ? 'manual' : 'auto'} index ${currentIndex} - ${newFolderName}`);
-
-        return {
-            sectionPath: newSectionPath,
-            currentIndex,
-            newFolderName,
-            localCounter,
-            warnings,
-        };
     }
 
-    console.log(`no index for section: ${sectionName}`);
+    if (opts.sortOrder !== 'none') {
+        try {
+            sortTocItems(dir, opts.sortOrder, opts.sortKind);
+        } catch (e) {
+            const msg = e instanceof Error ? e.message : String(e);
+            console.error(`❌ Ошибка сортировки toc.yaml в ${dir}: ${msg}`);
+        }
+    }
 
-    return {
-        sectionPath: oldSectionPath,
-        currentIndex: '',
-        newFolderName: sectionName,
-        localCounter,
-        warnings,
-    };
+    return warnings;
 }
 
 /**
- * @param {any} metadata
+ * Переименовывает папку + обновляет md/yaml/toc + href/name в родительском toc.
+ * @param {string} parentDir
  * @param {string} sectionPath
- * @param {ReindexWarning[]} warnings
+ * @param {string} pureTitle
+ * @param {import('../model/section.model').SectionTypeOption} sectionTypeObj
+ * @param {string} newIndex
+ * @returns {string} актуальный путь (может отличаться от целевого при конфликте имён)
+ */
+function applyIndex(parentDir, sectionPath, pureTitle, sectionTypeObj, newIndex) {
+    const oldFolderName = path.basename(sectionPath);
+    const newFolderName = TEMPLATE_FOLDER_NAME(sectionTypeObj, pureTitle, newIndex);
+    const composedTitle = composeFullTitle(newIndex, sectionTypeObj, pureTitle);
+
+    if (newFolderName !== oldFolderName) {
+        const newPath = path.join(parentDir, newFolderName);
+        if (fs.existsSync(newPath)) {
+            console.warn(`⚠️  Конфликт имён: ${newFolderName} уже существует — папка не переименована`);
+        } else {
+            // Обновляем name + href в родительском toc ДО rename
+            TocYamlEntryUpdateOrAppend(
+                parentDir, oldFolderName, composedTitle, newFolderName,
+                sectionTypeObj.value, newIndex,
+            );
+        }
+    }
+
+    const actualName = DiplodocSectionPatch(sectionPath, pureTitle, sectionTypeObj, newIndex);
+
+    // DiplodocSectionPatch не обновляет md при совпадении имён — дублируем явно
+    if (actualName === oldFolderName) {
+        IndexMdUpsert(sectionPath, pureTitle, sectionTypeObj.name, sectionTypeObj.value, newIndex);
+    }
+
+    return path.join(parentDir, actualName);
+}
+
+// --- helpers -------------------------------------------------------------
+
+/**
+ * @param {string} index
+ */
+function getLastSegment(index) {
+    if (!index) return null;
+    const parts = String(index).split('.');
+    const last = parseInt(parts[parts.length - 1], 10);
+    return isNaN(last) ? null : last;
+}
+
+/**
+ * @param {string} parentPrefix
+ * @param {number} num
+ */
+function formatIndex(parentPrefix, num) {
+    return parentPrefix ? `${parentPrefix}.${num}` : `${num}`;
+}
+
+/**
+ * @param {string} index
+ * @param {string} parentPrefix
+ */
+function hasPrefix(index, parentPrefix) {
+    if (!parentPrefix) return true;           // root: любой индекс валиден
+    if (!index) return false;
+    return index === parentPrefix || index.startsWith(parentPrefix + '.');
+}
+
+/**
+ * @param {string | undefined} name
+ */
+function resolveSectionType(name) {
+    const list = sectionTypes();
+    const found = list.find(st => st.name === name);
+    if (found) return found;
+    return { name: 'Page', label: 'Статья', value: '', description: '' };
+}
+
+/**
+ * @param {SectionInfo} metadata
+ * @param {string} sectionPath
+ * @param {{ type: string; message: string; sectionPath: any; }[]} warnings
  */
 function checkMissingSectionType(metadata, sectionPath, warnings) {
     if (!metadata.sectionType || metadata.sectionType.trim() === '') {
@@ -199,19 +302,15 @@ function checkMissingSectionType(metadata, sectionPath, warnings) {
 }
 
 /**
- * @param {any} metadata
+ * @param {SectionInfo} metadata
  * @param {string} sectionPath
- * @param {ReindexWarning[]} warnings
+ * @param {{ type: string; message: string; sectionPath: any; }[]} warnings
  */
 function checkTitleHasPrefix(metadata, sectionPath, warnings) {
-    if (metadata.pureTitle) return; // если pureTitle есть — считаем, что всё ок
-
+    if (metadata.pureTitle) return;
     const title = metadata.title || '';
     if (!title) return;
-
-    const prefixes = ['Часть', 'Раздел', 'Глава'];
-
-    for (const prefix of prefixes) {
+    for (const prefix of ['Часть', 'Раздел', 'Глава']) {
         if (title.startsWith(prefix + ' ') || title.startsWith(prefix + '.')) {
             warnings.push({
                 type: 'titleHasPrefix',
@@ -223,6 +322,4 @@ function checkTitleHasPrefix(metadata, sectionPath, warnings) {
     }
 }
 
-module.exports = {
-    reindexDirectory,
-};
+module.exports = { reindexDirectory };
