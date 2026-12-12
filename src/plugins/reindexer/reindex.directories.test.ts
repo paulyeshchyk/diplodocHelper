@@ -1,8 +1,10 @@
-// @ts-nocheck
+//@ts-nocheck
+
 import { describe, expect, it, afterEach } from '@jest/globals';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { TocYamlEntryInsertAtPosition, TocYamlEntryRemove } from '../utils/yaml.toc.entry';
 
 const { reindexDirectory } = require('./reindexer.directories.js');
 
@@ -147,7 +149,7 @@ describe('reindexDirectory — каскад в Page', () => {
         });
 
         const warnings = reindexDirectory(dir, { sortOrder: 'none' });
-        expect(warnings.some(w => w.type === 'foreignPrefix')).toBe(true);
+        expect(warnings.some((w: { type: string; }) => w.type === 'foreignPrefix')).toBe(true);
         // без fix — оставляем как было
         const children = readEntriesFromToc(dir, path.join('67Page', 'toc.yaml'));
         expect(children[0].index).toBe('68.1');
@@ -166,7 +168,7 @@ describe('reindexDirectory — каскад в Page', () => {
         });
 
         const warnings = reindexDirectory(dir, { sortOrder: 'none', fixBrokenIndices: true });
-        expect(warnings.some(w => w.type === 'foreignPrefix')).toBe(true);
+        expect(warnings.some((w: { type: string; }) => w.type === 'foreignPrefix')).toBe(true);
 
         const children = readEntriesFromToc(dir, path.join('67Page', 'toc.yaml'));
         expect(children.length).toBe(1);
@@ -363,7 +365,7 @@ describe('reindex — config-driven numbering', () => {
             'C/P/index.md': md({ title: 'X', sectionType: 'Page', pureTitle: 'P', sectionIndex: '57.1' }),
         });
         const ws = reindexDirectory(dir, { sortOrder: 'none' });
-        expect(ws.some(w => w.type === 'foreignPrefix')).toBe(true);
+        expect(ws.some((w: { type: string; }) => w.type === 'foreignPrefix')).toBe(true);
         expect(readIndex(dir, 'C/P')).toBe('57.1');
     });
 
@@ -413,7 +415,7 @@ describe('reindex — config-driven numbering', () => {
         });
 
         const ws = reindexDirectory(dir, { sortOrder: 'none' });
-        expect(ws.some(w => w.type === 'missingSectionType')).toBe(true);
+        expect(ws.some((w: { type: string; }) => w.type === 'missingSectionType')).toBe(true);
         expect(readIndex(dir, 'Raw')).toBe('5');
 
         // Chapter переименован (пустой index → sequential → 1); читаем реальный folder из toc
@@ -466,5 +468,83 @@ describe('reindex — config-driven numbering', () => {
         );
         // scope=document → Chapter counter не сбрасывается на P2:
         expect(p2S1Children[0].index).toBe('2');
+    });
+});
+
+describe('reindex — moveContext (shift-on-insert)', () => {
+    it('Chapter 24 перенесён в начало Section 1, newIndex=24 (unchanged) → existing не тронуты', () => {
+        const dir = makeProject({
+            'toc.yaml': toc([{ name: 'S1', folder: 'S1' }, { name: 'S2', folder: 'S2' }]),
+            'S1/index.md': md({ title: 'S1', sectionType: 'Section', pureTitle: 'S1', sectionIndex: '1' }),
+            'S1/toc.yaml': toc([
+                { name: 'Ch1', folder: 'Ch1' },
+                { name: 'Ch2', folder: 'Ch2' },
+                { name: 'Ch3', folder: 'Ch3' },
+            ]),
+            'S1/Ch1/index.md': md({ title: 'Ch1', sectionType: 'Chapter', pureTitle: 'Ch1', sectionIndex: '1' }),
+            'S1/Ch2/index.md': md({ title: 'Ch2', sectionType: 'Chapter', pureTitle: 'Ch2', sectionIndex: '2' }),
+            'S1/Ch3/index.md': md({ title: 'Ch3', sectionType: 'Chapter', pureTitle: 'Ch3', sectionIndex: '3' }),
+            'S2/index.md': md({ title: 'S2', sectionType: 'Section', pureTitle: 'S2', sectionIndex: '2' }),
+            'S2/toc.yaml': toc([{ name: 'Ch24', folder: 'Ch24' }]),
+            'S2/Ch24/index.md': md({ title: 'Ch24', sectionType: 'Chapter', pureTitle: 'Ch24', sectionIndex: '24' }),
+        });
+
+        // эмуляция move 24 → S1 position=start newIndex=24
+        fs.renameSync(path.join(dir, 'S2', 'Ch24'), path.join(dir, 'S1', 'Ch24'));
+        TocYamlEntryRemove(path.join(dir, 'S2'), 'Ch24');
+        TocYamlEntryInsertAtPosition(path.join(dir, 'S1'), 'Ch24', 'Ch24', { position: 'start' });
+        reindexDirectory(dir, {
+            moveContext: { folderPath: path.join(dir, 'S1', 'Ch24'), typeName: 'Chapter', newIndex: '24' },
+            sortOrder: 'ascending',
+        });
+
+        // Существующие не тронуты
+        expect(readIndex(dir, 'S1/Ch1')).toBe('1');
+        expect(readIndex(dir, 'S1/Ch2')).toBe('2');
+        expect(readIndex(dir, 'S1/Ch3')).toBe('3');
+        // moved = 24
+        expect(readIndex(dir, 'S1/Ch24')).toBe('24');
+        // sortTocItems — no-op для Chapter; порядок в toc = [Ch24, Ch1, Ch2, Ch3]
+        const entries = readEntriesFromToc(dir, 'S1/toc.yaml');
+        expect(entries.map(e => e.index)).toEqual(['24', '1', '2', '3']);
+    });
+
+    it('Chapter 24 → Section 1, newIndex=1 → existing сдвигаются на +1', () => {
+        const dir = makeProject({
+            'toc.yaml': toc([{ name: 'S1', folder: 'S1' }, { name: 'S2', folder: 'S2' }]),
+            'S1/index.md': md({ title: 'S1', sectionType: 'Section', pureTitle: 'S1', sectionIndex: '1' }),
+            'S1/toc.yaml': toc([
+                { name: 'Ch1', folder: 'Ch1' },
+                { name: 'Ch2', folder: 'Ch2' },
+                { name: 'Ch3', folder: 'Ch3' },
+            ]),
+            'S1/Ch1/index.md': md({ title: 'Ch1', sectionType: 'Chapter', pureTitle: 'Ch1', sectionIndex: '1' }),
+            'S1/Ch2/index.md': md({ title: 'Ch2', sectionType: 'Chapter', pureTitle: 'Ch2', sectionIndex: '2' }),
+            'S1/Ch3/index.md': md({ title: 'Ch3', sectionType: 'Chapter', pureTitle: 'Ch3', sectionIndex: '3' }),
+            'S2/index.md': md({ title: 'S2', sectionType: 'Section', pureTitle: 'S2', sectionIndex: '2' }),
+            'S2/toc.yaml': toc([{ name: 'Ch24', folder: 'Ch24' }]),
+            'S2/Ch24/index.md': md({ title: 'Ch24', sectionType: 'Chapter', pureTitle: 'Ch24', sectionIndex: '24' }),
+        });
+
+        fs.renameSync(path.join(dir, 'S2', 'Ch24'), path.join(dir, 'S1', 'Ch24'));
+        TocYamlEntryRemove(path.join(dir, 'S2'), 'Ch24');
+        TocYamlEntryInsertAtPosition(path.join(dir, 'S1'), 'Ch24', 'Ch24', { position: 'start' });
+        reindexDirectory(dir, {
+            moveContext: { folderPath: path.join(dir, 'S1', 'Ch24'), typeName: 'Chapter', newIndex: '1' },
+            sortOrder: 'ascending',
+        });
+
+        // папки переименованы — читаем по pureTitle через реальные href из toc
+        const entries = readEntriesFromToc(dir, 'S1/toc.yaml');
+        const byPureTitle: Record<string, string> = {};
+        for (const e of entries) {
+            const c = fs.readFileSync(path.join(dir, 'S1', e.folder, 'index.md'), 'utf8');
+            const pt = c.match(/^pureTitle:\s*(.+)$/m)?.[1].trim() ?? '';
+            byPureTitle[pt] = e.index;
+        }
+        expect(byPureTitle['Ch24']).toBe('1');
+        expect(byPureTitle['Ch1']).toBe('2');
+        expect(byPureTitle['Ch2']).toBe('3');
+        expect(byPureTitle['Ch3']).toBe('4');
     });
 });

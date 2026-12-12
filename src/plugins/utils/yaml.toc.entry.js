@@ -290,7 +290,7 @@ function TocYamlEntryPatchReference(parentDir, oldFolderName, newFolderName) {
 
 /**
  * @typedef {Object} InsertTocPosition
- * @property {string} label - Текст для QuickPick
+ * @property {string} [label] - Текст для QuickPick
  * @property {string} position - Куда именно вставляем
  * @property {string} [afterName] - Имя папки, ПОСЛЕ которой нужно вставить (если position === 'after')
  */

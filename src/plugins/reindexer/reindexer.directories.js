@@ -34,6 +34,7 @@ const { setSectionIndex } = require('../linter/linter.section-index.js');
  * @property {boolean} [fixBrokenIndices]
  * @property {boolean} [compact]
  * @property {string} [configPath]
+ * @property {{ folderPath: string, typeName:string, newIndex: string | number }} [moveContext]
  */
 
 /**
@@ -59,18 +60,13 @@ function reindexDirectory(rootDir, options) {
         fixBrokenIndices: options?.fixBrokenIndices ?? false,
         compact: options?.compact ?? false,
         config,
+        moveContext: options?.moveContext ?? null,   // { folderPath, typeName, newIndex }
     };
 
-    cleanupTrash(path.resolve(rootDir));
-
-    /** @type {ReindexContext} */
     const ctx = {
-        oldParentPrefix: '',
-        newParentPrefix: '',
-        globalCounters: new Map(),
-        partCounters: new Map(),
+        oldParentPrefix: '', newParentPrefix: '',
+        globalCounters: new Map(), partCounters: new Map()
     };
-
     return _reindexDir(path.resolve(rootDir), ctx, opts, new Set());
 }
 
@@ -256,10 +252,44 @@ function pickSequential(currentIndex, typeName, rule, ctx, opts, warnings, secti
     const store =
         rule.scope === 'document' ? ctx.globalCounters
             : rule.scope === 'part' ? ctx.partCounters
-                : ctx.globalCounters;   // fallback
-    const lastUsed = store.get(typeName) ?? 0;
+                : ctx.globalCounters;
+    let lastUsed = store.get(typeName) ?? 0;
 
-    // Пусто
+    // ─── 1. moved ───
+    if (opts.moveContext) {
+        const moved = path.resolve(opts.moveContext.folderPath);
+        const thisOne = path.resolve(sectionPath);
+
+        if (moved === thisOne) {
+            const newIdx = String(opts.moveContext.newIndex ?? currentIndex).trim();
+            const num = parseInt(newIdx, 10);
+            if (Number.isFinite(num)) store.set(typeName, num);
+            return newIdx;
+        }
+
+        // ─── 2. shift-on-insert для того же типа ───
+        if (opts.moveContext.typeName === typeName) {
+            const movedNum = parseInt(opts.moveContext.newIndex, 10);
+            if (Number.isFinite(movedNum)) {
+                if (lastUsed < movedNum) {
+                    store.set(typeName, movedNum);
+                    lastUsed = movedNum;
+                }
+                const n = parseInt(currentIndex, 10);
+                if (Number.isFinite(n)) {
+                    if (n >= movedNum) {
+                        const next = lastUsed + 1;
+                        store.set(typeName, next);
+                        return String(next);
+                    }
+                    if (n > lastUsed) store.set(typeName, n);
+                    return currentIndex;
+                }
+            }
+        }
+    }
+
+    // ─── 3. обычная логика (compact, missing, bump) ───
     if (!currentIndex) {
         if (rule.indexRequired && !opts.compact) {
             warnings.push({
@@ -273,28 +303,22 @@ function pickSequential(currentIndex, typeName, rule, ctx, opts, warnings, secti
         return String(n);
     }
 
-    // Не plain-integer (dotted, 40.1): сохраняем, counter поднимаем до целой части
     if (!/^\d+$/.test(currentIndex)) {
         const intPart = parseInt(currentIndex, 10);
-        if (Number.isFinite(intPart) && intPart > lastUsed) {
-            store.set(typeName, intPart);
-        }
+        if (Number.isFinite(intPart) && intPart > lastUsed) store.set(typeName, intPart);
         return currentIndex;
     }
 
     const n = parseInt(currentIndex, 10);
-
     if (opts.compact) {
         const next = lastUsed + 1;
         store.set(typeName, next);
         return String(next);
     }
-
     if (n > lastUsed) {
         store.set(typeName, n);
         return currentIndex;
     }
-    // bump-on-conflict
     const next = lastUsed + 1;
     store.set(typeName, next);
     return String(next);

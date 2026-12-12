@@ -1,10 +1,9 @@
-// src/plugins/section/section.move.js
-
 // @ts-nocheck
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
+
 const { nls_ts, translate } = require('../../nls_ts.js');
 const { isDiplodocSection, getLanguageRoot } = require('../utils/path.directory.js');
 const {
@@ -13,23 +12,38 @@ const {
     TocYamlEntryMoveWithinSameFile,
 } = require('../utils/yaml.toc.entry.js');
 const { updateLinksAfterRename } = require('../../commands/diplodoc-helper.links.md.js');
-const { selectTargetDirectory } = require('../../commands/vscode.quickpick.mdhierarchy.js');
-const { selectInsertPosition } = require('../../commands/vscode.quickpick.mdanchor.js');
 const { resolveModuleUi } = require('../utils/module-ui.js');
+const { getSectionMetadata } = require('../utils/frontmatter.section.metadata');
+const { IndexMdUpsert } = require('../utils/md.index.file');
+const { TEMPLATE_FOLDER_NAME } = require('../model/frontmatter.templates');
+const { composeFullTitle } = require('../utils/frontmatter.section.title');
+const { reindexDirectory } = require('../reindexer/reindexer.directories');
+const { sectionTypes } = require('../model/section.model');
 
 /**
  * @param {Record<string, unknown>} opts
- * @param {{ fsPath: string }} [opts.uri]
+ * @param {{ fsPath: string }} opts.uri
+ * @param {string} opts.targetDir
+ * @param {{ position: string, afterName?: string }} opts.position
+ * @param {string} [opts.newIndex] — обязателен для cross-parent move
  * @param {'console'|'vscode'|'both'} [opts.uiMode]
- * @param {{ info?: (m: string) => void, warn?: (m: string) => void }} [opts.ui]
  */
 async function run(opts) {
     const options = opts || {};
     const ui = resolveModuleUi(options);
     const uri = options.uri;
+    const targetDir = options.targetDir;
+    const position = options.position;
+    const newIndex = options.newIndex;
 
     if (!uri || !uri.fsPath) {
         throw new Error('section.move: uri is required');
+    }
+    if (!targetDir || typeof targetDir !== 'string') {
+        throw new Error('section.move: targetDir is required');
+    }
+    if (!position || typeof position !== 'object' || !position.position) {
+        throw new Error('section.move: position is required');
     }
 
     const sourcePath = uri.fsPath;
@@ -39,17 +53,7 @@ async function run(opts) {
     }
 
     const sourceName = path.basename(sourcePath);
-    const targetDir = await selectTargetDirectory(sourcePath);
-    if (!targetDir) {
-        return;
-    }
-
-    const position = await selectInsertPosition(targetDir, sourceName);
-    if (!position) {
-        return;
-    }
-
-    const success = await performMove(sourcePath, targetDir, position, ui);
+    const success = await performMove(sourcePath, targetDir, position, newIndex, ui);
     if (success) {
         ui.info(translate(nls_ts.plugin.section.move.info.success, sourceName));
     }
@@ -58,51 +62,95 @@ async function run(opts) {
 /**
  * @param {string} sourcePath
  * @param {string} targetDir
- * @param {{ position: string, afterName?: string }} position
+ * @param {import('../utils/yaml.toc.entry.js').InsertTocPosition} position
+ * @param {string|undefined} newIndex
  * @param {{ info: Function, warn: Function }} ui
+ * @returns {Promise<boolean>}
  */
-async function performMove(sourcePath, targetDir, position, ui) {
+async function performMove(sourcePath, targetDir, position, newIndex, ui) {
     const sourceName = path.basename(sourcePath);
-    const targetPath = path.join(targetDir, sourceName);
     const oldParentDir = path.dirname(sourcePath);
     const newParentDir = targetDir;
     const isSameParent = oldParentDir === newParentDir;
 
+    // same-parent: попытка «после самого себя»
     if (isSameParent && position.position === 'after' && position.afterName === sourceName) {
         ui.warn(translate(nls_ts.plugin.section.move.warning.samePosition, sourceName));
-        console.log(
-            `[Move] Операция отменена: попытка переместить "${sourceName}" после самого себя.`
-        );
         return false;
     }
-
-    if (!isSameParent && targetPath.startsWith(sourcePath + path.sep)) {
+    // запрет рекурсии
+    if (!isSameParent && path.join(targetDir, sourceName).startsWith(sourcePath + path.sep)) {
         throw new Error(translate(nls_ts.plugin.section.move.error.recursive));
     }
 
-    if (!isSameParent && fs.existsSync(targetPath)) {
-        throw new Error(translate(nls_ts.plugin.section.move.error.sectionexists, sourceName));
+    if (isSameParent) {
+        const composedTitle = await getComposedTitle(sourcePath);
+        TocYamlEntryMoveWithinSameFile(newParentDir, composedTitle, sourceName, position);
+        return true;
     }
 
-    try {
-        if (!isSameParent) {
-            TocYamlEntryRemove(oldParentDir, sourceName);
-            fs.renameSync(sourcePath, targetPath);
-            const projectRoot = getLanguageRoot(targetPath);
-            await updateLinksAfterRename(sourcePath, targetPath, projectRoot, '**удалено**');
-            const composedTitle = await getComposedTitle(targetPath);
-            TocYamlEntryInsertAtPosition(newParentDir, composedTitle, sourceName, position);
-            console.log(`[Move] Раздел перенесен в другую папку: ${sourceName} -> ${newParentDir}`);
-        } else {
-            console.log(`[Move] Изменение позиции внутри одного родителя для: ${sourceName}`);
-            const composedTitle = await getComposedTitle(sourcePath);
-            TocYamlEntryMoveWithinSameFile(newParentDir, composedTitle, sourceName, position);
-        }
-        return true;
-    } catch (err) {
-        const msg = err instanceof Error ? err.message : `${err}`;
-        throw new Error(translate(nls_ts.plugin.section.move.error.critical, msg));
+    // ── cross-parent ──
+    if (!newIndex || !String(newIndex).trim()) {
+        throw new Error('section.move: newIndex is required for cross-parent move');
     }
+    const normalizedNewIndex = String(newIndex).trim();
+
+    const content = fs.readFileSync(path.join(sourcePath, 'index.md'), 'utf8');
+    const meta = getSectionMetadata(content);
+    const oldIndex = String(meta.sectionIndex || '').trim();
+    const pureTitle = meta.pureTitle || sourceName;
+    const sectionTypeObj = resolveSectionType(meta.sectionType);
+
+    const newFolderName = TEMPLATE_FOLDER_NAME(sectionTypeObj, pureTitle, normalizedNewIndex);
+    const targetPath = path.join(newParentDir, newFolderName);
+
+    if (fs.existsSync(targetPath)) {
+        throw new Error(translate(
+            nls_ts.plugin.section.move.error.sectionexists, newFolderName,
+        ));
+    }
+
+    // 1. Commit rename
+    fs.renameSync(sourcePath, targetPath);
+
+    // 2. md: sectionIndex (если изменился)
+    if (normalizedNewIndex !== oldIndex) {
+        try {
+            IndexMdUpsert(
+                targetPath, pureTitle, sectionTypeObj.name,
+                sectionTypeObj.value, normalizedNewIndex,
+            );
+        } catch (e) {
+            console.warn(`[Move] не удалось обновить md: ${e}`);
+        }
+    }
+
+    // 3. ссылки
+    const projectRoot = getLanguageRoot(targetPath);
+    await updateLinksAfterRename(sourcePath, targetPath, projectRoot, '**удалено**');
+
+    // 4. toc: remove old, insert new
+    TocYamlEntryRemove(oldParentDir, sourceName);
+    const composedTitle = composeFullTitle(normalizedNewIndex, sectionTypeObj, pureTitle);
+    TocYamlEntryInsertAtPosition(newParentDir, composedTitle, newFolderName, position);
+
+    // 5. reindex с moveContext
+    try {
+        const ws = reindexDirectory(getLanguageRoot(newParentDir), {
+            moveContext: {
+                folderPath: targetPath,
+                typeName: sectionTypeObj.name,
+                newIndex: normalizedNewIndex,
+            },
+            sortOrder: 'ascending',
+            sortKind: 'nonIndexedBottom',
+        });
+        for (const w of ws) ui.warn(w.message);
+    } catch (e) {
+        console.warn(`[Move] reindex упал: ${e}`);
+    }
+
+    return true;
 }
 
 /**
@@ -110,12 +158,19 @@ async function performMove(sourcePath, targetDir, position, ui) {
  */
 async function getComposedTitle(sectionPath) {
     const indexPath = path.join(sectionPath, 'index.md');
-    if (!fs.existsSync(indexPath)) {
-        return path.basename(sectionPath);
-    }
+    if (!fs.existsSync(indexPath)) return path.basename(sectionPath);
     const content = fs.readFileSync(indexPath, 'utf8');
-    const titleMatch = content.match(/title:\s*(.+)/);
-    return titleMatch ? titleMatch[1].trim() : path.basename(sectionPath);
+    const m = content.match(/title:\s*(.+)/);
+    return m ? m[1].trim() : path.basename(sectionPath);
+}
+
+/**
+ * @param {string | undefined} name
+ */
+function resolveSectionType(name) {
+    const list = sectionTypes();
+    const found = list.find(st => st.name === name);
+    return found || { name: 'Page', label: 'Статья', value: '', description: '' };
 }
 
 module.exports = { run };

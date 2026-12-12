@@ -10,11 +10,13 @@ const CONFIG_FILE = '.diplodoc-helper.yaml';
 /**
  * @typedef {'sequential'|'prefixed'|'none'} IndexMode
  * @typedef {'document'|'part'|'parent'} IndexScope
+ * @typedef {'preserve'|'byIndex'} SortPolicy
  *
  * @typedef {Object} SectionTypeRule
  * @property {IndexMode} indexMode
  * @property {IndexScope} scope
  * @property {boolean} indexRequired
+ * @property {SortPolicy} sortPolicy
  *
  * @typedef {Object} ReindexConfig
  * @property {number} version
@@ -29,13 +31,14 @@ const DEFAULT_CONFIG = {
         unknown: 'none',
         missingSectionType: 'warn',
         sectionTypes: {
-            Part: { indexMode: 'sequential', scope: 'document', indexRequired: false },
-            Section: { indexMode: 'sequential', scope: 'part', indexRequired: false },
-            Chapter: { indexMode: 'sequential', scope: 'part', indexRequired: true },
-            Page: { indexMode: 'prefixed', scope: 'parent', indexRequired: false },
+            Part: { indexMode: 'sequential', scope: 'document', indexRequired: false, sortPolicy: 'preserve' },
+            Section: { indexMode: 'sequential', scope: 'part', indexRequired: false, sortPolicy: 'preserve' },
+            Chapter: { indexMode: 'sequential', scope: 'part', indexRequired: true, sortPolicy: 'preserve' },
+            Page: { indexMode: 'prefixed', scope: 'parent', indexRequired: false, sortPolicy: 'byIndex' },
         },
     },
 };
+
 
 /**
  * Ищет .diplodoc-helper.yaml от startDir вверх по дереву.
@@ -103,15 +106,16 @@ function mergeConfig(base, override) {
 }
 
 /**
- * Правило для конкретного sectionType. Неизвестные → indexMode:'none'.
  * @param {ReindexConfig} config
- * @param {string|undefined} sectionType
- * @returns {SectionTypeRule}
+ * @param {string | number} sectionType
+ * @returns {import('./reindex.config').SectionTypeRule}
  */
 function resolveRule(config, sectionType) {
-    if (!sectionType) return { indexMode: 'none', scope: 'parent', indexRequired: false };
+    if (!sectionType) {
+        return { indexMode: 'none', scope: 'parent', indexRequired: false, sortPolicy: 'preserve' };
+    }
     return config.reindex.sectionTypes[sectionType]
-        ?? { indexMode: 'none', scope: 'parent', indexRequired: false };
+        ?? { indexMode: 'none', scope: 'parent', indexRequired: false, sortPolicy: 'preserve' };
 }
 
 module.exports = {
