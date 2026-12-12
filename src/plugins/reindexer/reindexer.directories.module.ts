@@ -7,7 +7,8 @@ type ReindexSortFn = (
         sortOrder?: string,
         sortKind?: string,
         pageCascade?: string,
-        fixBrokenIndices: boolean
+        fixBrokenIndices: boolean,
+        compact?: boolean,
     }
 )
 type ReindexFn = (
@@ -55,6 +56,13 @@ export const reindexDirectoriesModule: ModuleDef = {
             description: 'Чинить потомков с неверным префиксом (иначе только warning)',
             default: false,
         },
+        {
+            name: 'compact',
+            flag: '--compact',
+            type: 'boolean',
+            description: 'Сжать нумерацию: устранить гэпы, пронумеровать строго последовательно',
+            default: false,
+        },
     ],
     async load() {
         const reindexDirectory = await loadFn();
@@ -71,6 +79,7 @@ export const reindexDirectoriesModule: ModuleDef = {
                     sortKind: opts.sortKind as string | undefined,
                     pageCascade: opts.pageCascade as string | undefined,
                     fixBrokenIndices: opts.fixBrokenIndices === true,
+                    compact: opts.compact === true,
                 });
 
                 if (warnings.length > 0) {

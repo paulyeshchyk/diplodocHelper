@@ -63,4 +63,43 @@ function showWarnings(warnings) {
     );
 }
 
-module.exports = { ux_reindex_directories };
+
+/**
+ * @param {{ fsPath: any; }} uri
+ */
+async function ux_reindex_compact(uri) {
+    if (!uri || !uri.fsPath) return;
+
+    // «Сжать» = переиндексировать уровень uri и всех потомков
+    // (сам uri не переименовывается — его имя = title, а title не наш)
+    const targetDir = uri.fsPath;
+
+    await vscode.window.withProgress(
+        {
+            location: vscode.ProgressLocation.Notification,
+            title: translate(nls_ts.plugin.section.reindex.progress.text),
+            cancellable: false
+        },
+        async () => {
+            try {
+                const impl = await reindexDirectoriesModule.load();
+                await impl.run({
+                    rootDir: targetDir,
+                    uiMode: 'vscode',
+                    compact: true,
+                    // по умолчанию не переставляем toc — только перенумеровываем
+                    sortOrder: 'none',
+                });
+            } catch (err) {
+                vscode.window.showErrorMessage(err instanceof Error ? err.message : String(err));
+                return;
+            }
+            const ws = reindexDirectory(targetDir, { compact: true, sortOrder: 'none' });
+            if (ws.length > 0) showWarnings(ws);
+        },
+    );
+
+    vscode.window.showInformationMessage(translate(nls_ts.plugin.section.reindex.info.success));
+}
+
+module.exports = { ux_reindex_directories, ux_reindex_compact };

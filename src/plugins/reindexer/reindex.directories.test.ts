@@ -187,3 +187,74 @@ describe('reindexDirectory — каскад в Page', () => {
         expect(children[0].index).toBe('67.1');
     });
 });
+
+describe('reindexDirectory — compact mode', () => {
+    it('гэп [57,59,60] → [1,2,3]', () => {
+        const dir = makeProject({
+            'toc.yaml': toc([
+                { name: 'Глава 57', folder: '57A' },
+                { name: 'Глава 59', folder: '59C' },
+                { name: 'Глава 60', folder: '60D' },
+            ]),
+            '57A/index.md': md({ title: 'Глава 57', sectionType: 'Chapter', pureTitle: 'A', sectionIndex: '57' }),
+            '59C/index.md': md({ title: 'Глава 59', sectionType: 'Chapter', pureTitle: 'C', sectionIndex: '59' }),
+            '60D/index.md': md({ title: 'Глава 60', sectionType: 'Chapter', pureTitle: 'D', sectionIndex: '60' }),
+        });
+
+        reindexDirectory(dir, { sortOrder: 'none', compact: true });
+
+        const entries = readEntriesFromToc(dir);
+        const byPureTitle = Object.fromEntries(
+            entries.map(e => {
+                const c = fs.readFileSync(path.join(dir, e.folder, 'index.md'), 'utf8');
+                const pt = c.match(/pureTitle:\s*(\S+)/)?.[1] ?? '';
+                return [pt, e.index];
+            }),
+        );
+        expect(byPureTitle).toEqual({ A: '1', C: '2', D: '3' });
+    });
+
+    it('compact:false (default) гэп [57,59,60] сохраняется', () => {
+        const dir = makeProject({
+            'toc.yaml': toc([
+                { name: 'Глава 57', folder: '57A' },
+                { name: 'Глава 59', folder: '59C' },
+                { name: 'Глава 60', folder: '60D' },
+            ]),
+            '57A/index.md': md({ title: 'Глава 57', sectionType: 'Chapter', pureTitle: 'A', sectionIndex: '57' }),
+            '59C/index.md': md({ title: 'Глава 59', sectionType: 'Chapter', pureTitle: 'C', sectionIndex: '59' }),
+            '60D/index.md': md({ title: 'Глава 60', sectionType: 'Chapter', pureTitle: 'D', sectionIndex: '60' }),
+        });
+
+        reindexDirectory(dir, { sortOrder: 'none' });
+
+        const entries = readEntriesFromToc(dir);
+        const indices = entries.map(e => e.index).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+        expect(indices).toEqual(['57', '59', '60']);  // гэпа не устранили
+    });
+
+    it('compact + дети: 59→2, его 59.1→2.1', () => {
+        const dir = makeProject({
+            'toc.yaml': toc([
+                { name: 'Глава 57', folder: '57A' },
+                { name: 'Глава 59', folder: '59C' },
+            ]),
+            '57A/index.md': md({ title: 'Глава 57', sectionType: 'Chapter', pureTitle: 'A', sectionIndex: '57' }),
+            '59C/index.md': md({ title: 'Глава 59', sectionType: 'Chapter', pureTitle: 'C', sectionIndex: '59' }),
+            '59C/toc.yaml': toc([{ name: 'Sub', folder: '591Sub' }]),
+            '59C/591Sub/index.md': md({ title: 'Sub', sectionType: 'Section', pureTitle: 'Sub', sectionIndex: '59.1' }),
+        });
+
+        reindexDirectory(dir, { sortOrder: 'none', compact: true });
+
+        const topEntries = readEntriesFromToc(dir);
+        const chapC = topEntries.find(e => {
+            const c = fs.readFileSync(path.join(dir, e.folder, 'index.md'), 'utf8');
+            return /pureTitle:\s*C\b/.test(c);
+        });
+        expect(chapC.index).toBe('2');
+
+        const subEntries = readEntriesFromToc(dir, path.join(chapC.folder, 'toc.yaml'));
+        expect(subEntries[0].index).toBe('2.1');
+    });
+});

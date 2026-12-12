@@ -2,7 +2,7 @@
     "name": "diplodochelper",
     "displayName": "%displayName%",
     "description": "%description%",
-    "version": "2.4.0",
+    "version": "2.5.0",
     "repository": {
         "url": "https://github.com/paulyeshchyk/diplodocHelper"
     },
@@ -191,6 +191,10 @@
             {
                 "command": "diplodoc-helper.reindexDirectories",
                 "title": "%command.fs.naming.update%"
+            },
+            {
+                "command": "diplodoc-helper.reindexCompact",
+                "title": "%command.reindex.compact%"
             },
             {
                 "command": "diplodoc-helper.reindexFigures",

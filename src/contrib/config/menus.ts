@@ -418,7 +418,7 @@ export const MENUS: ReadonlyArray<MenuSpec> = [
                 }),
             },
             {
-                command: 'diplodoc-helper.reindexFigures',
+                command: 'diplodoc-helper.reindexCompact',
                 when: WHEN.EXPLORER_IS_FOLDER,
                 group: buildGroup({
                     order: GROUP_ORDER.GENERATORS,
@@ -427,12 +427,21 @@ export const MENUS: ReadonlyArray<MenuSpec> = [
                 }),
             },
             {
-                command: 'diplodoc-helper.reindexFootnotes',
+                command: 'diplodoc-helper.reindexFigures',
                 when: WHEN.EXPLORER_IS_FOLDER,
                 group: buildGroup({
                     order: GROUP_ORDER.GENERATORS,
                     group: GROUP.DIPLODOC_GENERATORS,
                     itemOrder: 3,
+                }),
+            },
+            {
+                command: 'diplodoc-helper.reindexFootnotes',
+                when: WHEN.EXPLORER_IS_FOLDER,
+                group: buildGroup({
+                    order: GROUP_ORDER.GENERATORS,
+                    group: GROUP.DIPLODOC_GENERATORS,
+                    itemOrder: 4,
                 }),
             },
         ],

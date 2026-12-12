@@ -494,6 +494,7 @@ const nls_ts = {
                 confirmation: {
                     text: 'plugin.section.delete.confirmation.text',
                     title: 'plugin.section.delete.confirmation.title',
+                    compact_title: 'plugin.section.delete.confirmation.compact_title',
                 },
                 error: {
                     critical: 'plugin.section.delete.error.critical',

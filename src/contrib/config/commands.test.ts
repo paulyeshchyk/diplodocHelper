@@ -90,6 +90,7 @@ describe('COMMANDS frozen snapshot (ids)', () => {
             'diplodoc-helper.pasteImageFromList',
             'diplodoc-helper.pasteLink',
             'diplodoc-helper.reindexDirectories',
+            'diplodoc-helper.reindexCompact',
             'diplodoc-helper.reindexFigures',
             'diplodoc-helper.reindexFootnotes',
             'diplodoc-helper.renameSection',

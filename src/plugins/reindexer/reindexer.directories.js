@@ -33,6 +33,7 @@ const { deriveIndexFromTitle } = require('../linter/linter.section-index.js');
  *   - skip:    не рекурсировать в Page
  * @property {boolean} [fixBrokenIndices]
  *   Если true — чинить потомков с неправильным префиксом. Если false — только warning.
+ * @property {boolean} [compact]
  */
 
 /** @typedef {{ type:string, message:string, sectionPath:string }} ReindexWarning */
@@ -48,6 +49,7 @@ function reindexDirectory(rootDir, options) {
         sortKind: options?.sortKind ?? 'nonIndexedBottom',
         pageCascade: options?.pageCascade ?? 'own',
         fixBrokenIndices: options?.fixBrokenIndices ?? false,
+        compact: options?.compact ?? false,
     };
     return _reindexDir(rootDir, '', opts, new Set());
 }
@@ -131,7 +133,10 @@ function _reindexDir(dir, parentPrefix, opts, visited) {
             const lastSeg = getLastSegment(currentIndex);
             let newIndex;
 
-            if (!currentIndex) {
+            if (opts.compact) {
+                // Сжатие: всегда строго последовательно, гэпы не сохраняются
+                newIndex = formatIndex(parentPrefix, lastIndex + 1);
+            } else if (!currentIndex) {
                 newIndex = formatIndex(parentPrefix, lastIndex + 1);
             } else if (!hasPrefix(currentIndex, parentPrefix)) {
                 warnings.push({

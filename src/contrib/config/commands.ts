@@ -104,6 +104,11 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
         handler: lazy(() => require('../../commands/diplodoc-helper.reindex.directories.js').ux_reindex_directories),
     },
     {
+        id: 'diplodoc-helper.reindexCompact',
+        titleKey: 'command.reindex.compact',
+        handler: lazy(() => require('../../commands/diplodoc-helper.reindex.directories.js').ux_reindex_compact),
+    },
+    {
         id: 'diplodoc-helper.reindexFigures',
         titleKey: 'command.md.link.rebuild',
         handler: lazy(() => require('../../commands/diplodoc-helper.reindex.figures.js').ux_reindex_figures),
