@@ -61,6 +61,8 @@ function reindexDirectory(rootDir, options) {
         config,
     };
 
+    cleanupTrash(path.resolve(rootDir));
+
     /** @type {ReindexContext} */
     const ctx = {
         oldParentPrefix: '',
@@ -70,6 +72,31 @@ function reindexDirectory(rootDir, options) {
     };
 
     return _reindexDir(path.resolve(rootDir), ctx, opts, new Set());
+}
+
+const TRASH_RE = /\.diplodoc-trash-\d{4}-\d{2}-\d{2}T/;
+
+/**
+ * @param {string} dir
+ */
+function cleanupTrash(dir) {
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+        const full = path.join(dir, e.name);
+        if (TRASH_RE.test(e.name)) {
+            try {
+                fs.rmSync(full, { recursive: true, force: true });
+                console.log(`   cleanup trash: ${e.name}`);
+            } catch (err) {
+                console.warn(`   trash locked: ${e.name}`);
+            }
+            continue;
+        }
+        if (e.isDirectory() && !e.name.startsWith('.')) {
+            cleanupTrash(full);
+        }
+    }
 }
 
 /**
@@ -113,6 +140,12 @@ function _reindexDir(dir, ctx, opts, visited) {
             console.log(`   skip non-child ref: ${href}`);
             continue;
         }
+
+        if (href.includes('.diplodoc-trash-')) {
+            console.log(`   skip trash: ${href}`);
+            continue;
+        }
+
         const folderName = href.split('/')[0];
         if (!folderName) continue;
 
