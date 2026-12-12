@@ -85,7 +85,7 @@ function findFieldRange(content, fieldName) {
 
 /**
  * @param {string} content
- * @param {string} newValue
+ * @param {string | undefined} newValue
  */
 function setSectionIndex(content, newValue) {
   const lines = content.split('\n');

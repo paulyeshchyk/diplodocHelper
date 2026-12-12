@@ -1,4 +1,4 @@
-// src/core/reindex.js
+// src/plugins/reindexer/reindexer.directories.js
 'use strict';
 
 const fs = require('fs');
@@ -7,7 +7,6 @@ const path = require('path');
 const {
     FrontMatterFiles,
     FrontMatterToc,
-    FrontMatterSectionTypesIndexed2,
 } = require('../model/frontmatter.model');
 
 const { getSectionMetadata } = require('../utils/frontmatter.section.metadata');
@@ -19,24 +18,31 @@ const { sortTocItems } = require('../utils/yaml.toc.sort');
 const { IndexMdUpsert } = require('../utils/md.index.file');
 const { composeFullTitle } = require('../utils/frontmatter.section.title');
 const { TEMPLATE_FOLDER_NAME } = require('../model/frontmatter.templates');
-const { deriveIndexFromTitle } = require('../linter/linter.section-index.js');
+const { extractOwnTail } = require('../utils/position.algorithm');
+const { loadReindexConfig, resolveRule } = require('./reindex.config');
 
 /** @import {SectionInfo} from  '../model/section.model'*/
+/** @import {SectionTypeOption} from  '../model/section.model'*/
+
+/** @typedef {{ type:string, message:string, sectionPath:string }} ReindexWarning */
+const { setSectionIndex } = require('../linter/linter.section-index.js');
 
 /**
  * @typedef {Object} ReindexOptions
  * @property {'ascending'|'descending'|'none'} [sortOrder]
  * @property {'nonIndexedTop'|'nonIndexedBottom'} [sortKind]
- * @property {'skip'|'inherit'|'own'} [pageCascade]
- *   - own:     дети Page используют префикс из title Page (по умолчанию)
- *   - inherit: дети Page наследуют префикс предка (старое поведение)
- *   - skip:    не рекурсировать в Page
  * @property {boolean} [fixBrokenIndices]
- *   Если true — чинить потомков с неправильным префиксом. Если false — только warning.
  * @property {boolean} [compact]
+ * @property {string} [configPath]
  */
 
-/** @typedef {{ type:string, message:string, sectionPath:string }} ReindexWarning */
+/**
+ * @typedef {Object} ReindexContext
+ * @property {string} oldParentPrefix
+ * @property {string} newParentPrefix
+ * @property {Map<string, number>} globalCounters
+ * @property {Map<string, number>} partCounters
+ */
 
 /**
  * @param {string} rootDir
@@ -44,24 +50,36 @@ const { deriveIndexFromTitle } = require('../linter/linter.section-index.js');
  * @returns {ReindexWarning[]}
  */
 function reindexDirectory(rootDir, options) {
+    const { config, source } = loadReindexConfig(rootDir, options?.configPath);
+    if (source !== 'default') console.log(`   config: ${source}`);
+
     const opts = {
         sortOrder: options?.sortOrder ?? 'ascending',
         sortKind: options?.sortKind ?? 'nonIndexedBottom',
-        pageCascade: options?.pageCascade ?? 'own',
         fixBrokenIndices: options?.fixBrokenIndices ?? false,
         compact: options?.compact ?? false,
+        config,
     };
-    return _reindexDir(rootDir, '', opts, new Set());
+
+    /** @type {ReindexContext} */
+    const ctx = {
+        oldParentPrefix: '',
+        newParentPrefix: '',
+        globalCounters: new Map(),
+        partCounters: new Map(),
+    };
+
+    return _reindexDir(path.resolve(rootDir), ctx, opts, new Set());
 }
 
 /**
  * @param {string} dir
- * @param {string} parentPrefix
- * @param {Required<ReindexOptions>} opts
+ * @param {ReindexContext} ctx
+ * @param {any} opts
  * @param {Set<string>} visited
  * @returns {ReindexWarning[]}
  */
-function _reindexDir(dir, parentPrefix, opts, visited) {
+function _reindexDir(dir, ctx, opts, visited) {
     const absDir = path.resolve(dir);
     if (visited.has(absDir)) {
         console.log(`   (skip already visited) ${path.relative(process.cwd(), dir)}`);
@@ -84,25 +102,17 @@ function _reindexDir(dir, parentPrefix, opts, visited) {
     }
 
     const items = tocDoc?.items || [];
+    /** @type {ReindexWarning[]} */
     const warnings = [];
-    let lastIndex = 0;
 
     for (const item of items) {
         // @ts-ignore
         const href = item?.[FrontMatterToc.ITEMS_HREF] || '';
         if (!href) continue;
-
-        // ⬇⬇⬇ защита: только дети текущей папки, никаких ../ и абсолютных путей
-        if (
-            href.includes('..') ||
-            path.isAbsolute(href) ||
-            href.startsWith('/') ||
-            href.startsWith('\\')
-        ) {
+        if (href.includes('..') || path.isAbsolute(href) || /^[\\/]/.test(href)) {
             console.log(`   skip non-child ref: ${href}`);
             continue;
         }
-
         const folderName = href.split('/')[0];
         if (!folderName) continue;
 
@@ -118,88 +128,46 @@ function _reindexDir(dir, parentPrefix, opts, visited) {
         const content = fs.readFileSync(indexMdPath, 'utf8');
         const metadata = getSectionMetadata(content);
 
-        checkMissingSectionType(metadata, sectionPath, warnings);
+        // --- warning'и по данным ---
+        if (!metadata.sectionType || !String(metadata.sectionType).trim()) {
+            if (opts.config.reindex.missingSectionType === 'warn') {
+                warnings.push({
+                    type: 'missingSectionType',
+                    message: `Присвойте тип для раздела "${path.basename(sectionPath)}"`,
+                    sectionPath,
+                });
+            }
+            // (a) — сохраняем как есть, рекурсию продолжаем
+            _descend(sectionPath, metadata, ctx, metadata.sectionIndex || '', opts, visited, warnings);
+            continue;
+        }
         checkTitleHasPrefix(metadata, sectionPath, warnings);
 
         const sectionTypeObj = resolveSectionType(metadata.sectionType);
-        const isIndexed = FrontMatterSectionTypesIndexed2.includes(sectionTypeObj.name);
         const pureTitle = metadata.pureTitle || folderName;
         const currentIndex = String(metadata.sectionIndex || '').trim();
+        const rule = resolveRule(opts.config, sectionTypeObj.name);
 
+        // --- выбор newIndex ---
+        let newIndex = '';
+        if (rule.indexMode === 'none') {
+            newIndex = currentIndex;
+        } else if (rule.indexMode === 'sequential') {
+            newIndex = pickSequential(currentIndex, sectionTypeObj.name, rule, ctx, opts, warnings, sectionPath, pureTitle);
+        } else if (rule.indexMode === 'prefixed') {
+            newIndex = pickPrefixed(currentIndex, ctx, opts, warnings, sectionPath, pureTitle);
+        }
+
+        // --- применение ---
         let effectivePath = sectionPath;
-        let cascadePrefix;
-
-        if (isIndexed) {
-            const lastSeg = getLastSegment(currentIndex);
-            let newIndex;
-
-            if (opts.compact) {
-                // Сжатие: всегда строго последовательно, гэпы не сохраняются
-                newIndex = formatIndex(parentPrefix, lastIndex + 1);
-            } else if (!currentIndex) {
-                newIndex = formatIndex(parentPrefix, lastIndex + 1);
-            } else if (!hasPrefix(currentIndex, parentPrefix)) {
-                warnings.push({
-                    type: 'brokenPrefix',
-                    message:
-                        `Индекс "${currentIndex}" не соответствует префиксу "${parentPrefix}" ` +
-                        `(${path.basename(sectionPath)})`,
-                    sectionPath,
-                });
-                newIndex = opts.fixBrokenIndices
-                    ? formatIndex(parentPrefix, lastIndex + 1)
-                    : currentIndex;
-            } else if (lastSeg !== null && lastSeg <= lastIndex) {
-                newIndex = formatIndex(parentPrefix, lastIndex + 1);
-            } else {
-                newIndex = currentIndex;
-            }
-
-            if (newIndex !== currentIndex) {
-                effectivePath = applyIndex(dir, sectionPath, pureTitle, sectionTypeObj, newIndex);
-                console.log(`   bumped ${currentIndex || '∅'} → ${newIndex}  ${path.basename(effectivePath)}`);
-            }
-
-            lastIndex = getLastSegment(newIndex) ?? lastIndex + 1;
-            cascadePrefix = newIndex;
-        } else {
-            // неиндексируемый (Page и т.п.)
-            const ownIndex = currentIndex || deriveIndexFromTitle(pureTitle) || '';
-
-            // Page с derived index участвует в нумерации братьев:
-            // если её индекс укладывается в последовательность — lastIndex растёт,
-            // если конфликтует — warning (folder не переименовываем, юзер разберётся).
-            if (ownIndex) {
-                const lastSeg = getLastSegment(ownIndex);
-                if (lastSeg !== null) {
-                    if (lastSeg <= lastIndex) {
-                        warnings.push({
-                            type: 'pageIndexConflict',
-                            message:
-                                `Page "${pureTitle}" имеет индекс "${ownIndex}", но на этом уровне ` +
-                                `уже есть индексы ≥ ${lastIndex}`,
-                            sectionPath,
-                        });
-                    } else {
-                        lastIndex = lastSeg;
-                    }
-                }
-            }
-
-            if (opts.pageCascade === 'skip') {
-                cascadePrefix = null;
-            } else if (opts.pageCascade === 'inherit') {
-                cascadePrefix = parentPrefix;
-            } else {
-                cascadePrefix = ownIndex;
-            }
-            console.log(`   no index: ${folderName} (own="${ownIndex}", prefix="${cascadePrefix ?? '∅'}")`);
+        if (newIndex !== currentIndex) {
+            effectivePath = applyIndex(dir, sectionPath, pureTitle, sectionTypeObj, newIndex);
+            console.log(`   ${sectionTypeObj.name}: "${currentIndex || '∅'}" → "${newIndex}"  ${path.basename(effectivePath)}`);
         }
 
-        if (cascadePrefix !== null) {
-            const childWarnings = _reindexDir(effectivePath, cascadePrefix, opts, visited);
-            warnings.push(...childWarnings);
-        }
+        // --- рекурсия ---
+        const resetPartCounters = sectionTypeObj.name === 'Part';
+        _descend(effectivePath, metadata, ctx, newIndex, opts, visited, warnings, resetPartCounters);
     }
 
     if (opts.sortOrder !== 'none') {
@@ -215,13 +183,135 @@ function _reindexDir(dir, parentPrefix, opts, visited) {
 }
 
 /**
- * Переименовывает папку + обновляет md/yaml/toc + href/name в родительском toc.
+ * @param {string} sectionPath
+ * @param {any} metadata
+ * @param {ReindexContext} ctx
+ * @param {string} newIndex
+ * @param {any} opts
+ * @param {Set<string>} visited
+ * @param {ReindexWarning[]} warnings
+ * @param {boolean} [resetPartCounters]
+ */
+function _descend(sectionPath, metadata, ctx, newIndex, opts, visited, warnings, resetPartCounters = false) {
+    /** @type {ReindexContext} */
+    const childCtx = {
+        oldParentPrefix: String(metadata.sectionIndex || '').trim(),
+        newParentPrefix: newIndex,
+        globalCounters: ctx.globalCounters,
+        partCounters: resetPartCounters ? new Map() : ctx.partCounters,
+    };
+    const child = _reindexDir(sectionPath, childCtx, opts, visited);
+    warnings.push(...child);
+}
+
+// ---------------------------------------------------------------------------
+// index modes
+// ---------------------------------------------------------------------------
+
+/**
+ * @param {string} currentIndex
+ * @param {string} typeName
+ * @param {import('./reindex.config').SectionTypeRule} rule
+ * @param {ReindexContext} ctx
+ * @param {any} opts
+ * @param {ReindexWarning[]} warnings
+ * @param {string} sectionPath
+ * @param {string} pureTitle
+ * @returns {string}
+ */
+function pickSequential(currentIndex, typeName, rule, ctx, opts, warnings, sectionPath, pureTitle) {
+    const store =
+        rule.scope === 'document' ? ctx.globalCounters
+            : rule.scope === 'part' ? ctx.partCounters
+                : ctx.globalCounters;   // fallback
+    const lastUsed = store.get(typeName) ?? 0;
+
+    // Пусто
+    if (!currentIndex) {
+        if (rule.indexRequired && !opts.compact) {
+            warnings.push({
+                type: 'missingIndex',
+                message: `У "${pureTitle}" отсутствует sectionIndex (${typeName})`,
+                sectionPath,
+            });
+        }
+        const n = lastUsed + 1;
+        store.set(typeName, n);
+        return String(n);
+    }
+
+    // Не plain-integer (dotted, 40.1): сохраняем, counter поднимаем до целой части
+    if (!/^\d+$/.test(currentIndex)) {
+        const intPart = parseInt(currentIndex, 10);
+        if (Number.isFinite(intPart) && intPart > lastUsed) {
+            store.set(typeName, intPart);
+        }
+        return currentIndex;
+    }
+
+    const n = parseInt(currentIndex, 10);
+
+    if (opts.compact) {
+        const next = lastUsed + 1;
+        store.set(typeName, next);
+        return String(next);
+    }
+
+    if (n > lastUsed) {
+        store.set(typeName, n);
+        return currentIndex;
+    }
+    // bump-on-conflict
+    const next = lastUsed + 1;
+    store.set(typeName, next);
+    return String(next);
+}
+
+/**
+ * @param {string} currentIndex
+ * @param {ReindexContext} ctx
+ * @param {any} opts
+ * @param {ReindexWarning[]} warnings
+ * @param {string} sectionPath
+ * @param {string} pureTitle
+ * @returns {string}
+ */
+function pickPrefixed(currentIndex, ctx, opts, warnings, sectionPath, pureTitle) {
+    if (!currentIndex) return '';   // пусто — не трогаем
+
+    const tail = extractOwnTail(currentIndex, ctx.oldParentPrefix);
+
+    if (tail === '') return ctx.newParentPrefix;                        // Page = родитель
+    if (tail !== null && tail !== '') {                                  // Page = родитель.tail
+        return ctx.newParentPrefix ? `${ctx.newParentPrefix}.${tail}` : tail;
+    }
+
+    // foreign prefix
+    warnings.push({
+        type: 'foreignPrefix',
+        message:
+            `"${pureTitle}": префикс "${currentIndex}" не соответствует родителю ` +
+            `"${ctx.oldParentPrefix || '∅'}"`,
+        sectionPath,
+    });
+    if (opts.fixBrokenIndices && ctx.newParentPrefix) {
+        const parts = currentIndex.split('.');
+        const lastSeg = parts[parts.length - 1];
+        return `${ctx.newParentPrefix}.${lastSeg}`;
+    }
+    return currentIndex;
+}
+
+// ---------------------------------------------------------------------------
+// apply / helpers
+// ---------------------------------------------------------------------------
+
+/**
  * @param {string} parentDir
  * @param {string} sectionPath
  * @param {string} pureTitle
- * @param {import('../model/section.model').SectionTypeOption} sectionTypeObj
- * @param {string} newIndex
- * @returns {string} актуальный путь (может отличаться от целевого при конфликте имён)
+ * @param {SectionTypeOption} sectionTypeObj
+ * @param {string | undefined} newIndex
  */
 function applyIndex(parentDir, sectionPath, pureTitle, sectionTypeObj, newIndex) {
     const oldFolderName = path.basename(sectionPath);
@@ -233,7 +323,6 @@ function applyIndex(parentDir, sectionPath, pureTitle, sectionTypeObj, newIndex)
         if (fs.existsSync(newPath)) {
             console.warn(`⚠️  Конфликт имён: ${newFolderName} уже существует — папка не переименована`);
         } else {
-            // Обновляем name + href в родительском toc ДО rename
             TocYamlEntryUpdateOrAppend(
                 parentDir, oldFolderName, composedTitle, newFolderName,
                 sectionTypeObj.value, newIndex,
@@ -243,67 +332,33 @@ function applyIndex(parentDir, sectionPath, pureTitle, sectionTypeObj, newIndex)
 
     const actualName = DiplodocSectionPatch(sectionPath, pureTitle, sectionTypeObj, newIndex);
 
-    // DiplodocSectionPatch не обновляет md при совпадении имён — дублируем явно
-    if (actualName === oldFolderName) {
-        IndexMdUpsert(sectionPath, pureTitle, sectionTypeObj.name, sectionTypeObj.value, newIndex);
+    // ── надёжная запись sectionIndex в md: IndexMdUpsert внутри DiplodocSectionPatch
+    //    для неиндексируемых типов (Page) поле НЕ обновляет, поэтому пишем явно ──
+    const mdPath = path.join(parentDir, actualName, 'index.md');
+    if (fs.existsSync(mdPath)) {
+        try {
+            const content = fs.readFileSync(mdPath, 'utf8');
+            const updated = setSectionIndex(content, newIndex);
+            if (updated !== null && updated !== content) {
+                fs.writeFileSync(mdPath, updated, 'utf8');
+            }
+        } catch (e) {
+            const msg = e instanceof Error ? e.message : String(e);
+            console.warn(`⚠️  Не удалось записать sectionIndex в ${mdPath}: ${msg}`);
+        }
     }
 
     return path.join(parentDir, actualName);
 }
 
-// --- helpers -------------------------------------------------------------
-
 /**
- * @param {string} index
- */
-function getLastSegment(index) {
-    if (!index) return null;
-    const parts = String(index).split('.');
-    const last = parseInt(parts[parts.length - 1], 10);
-    return isNaN(last) ? null : last;
-}
-
-/**
- * @param {string} parentPrefix
- * @param {number} num
- */
-function formatIndex(parentPrefix, num) {
-    return parentPrefix ? `${parentPrefix}.${num}` : `${num}`;
-}
-
-/**
- * @param {string} index
- * @param {string} parentPrefix
- */
-function hasPrefix(index, parentPrefix) {
-    if (!parentPrefix) return true;           // root: любой индекс валиден
-    if (!index) return false;
-    return index === parentPrefix || index.startsWith(parentPrefix + '.');
-}
-
-/**
- * @param {string | undefined} name
+ * @param {string} name
  */
 function resolveSectionType(name) {
     const list = sectionTypes();
     const found = list.find(st => st.name === name);
     if (found) return found;
     return { name: 'Page', label: 'Статья', value: '', description: '' };
-}
-
-/**
- * @param {SectionInfo} metadata
- * @param {string} sectionPath
- * @param {{ type: string; message: string; sectionPath: any; }[]} warnings
- */
-function checkMissingSectionType(metadata, sectionPath, warnings) {
-    if (!metadata.sectionType || metadata.sectionType.trim() === '') {
-        warnings.push({
-            type: 'missingSectionType',
-            message: `Присвойте тип для раздела "${path.basename(sectionPath)}"`,
-            sectionPath,
-        });
-    }
 }
 
 /**

@@ -65,4 +65,28 @@ function findInsertPosition(siblings, targetIndex) {
     return { position: siblings.length, reason: 'append' };
 }
 
-module.exports = { findInsertPosition, parseIndex, compareParsed };
+/**
+ * «Свой» хвост индекса относительно родителя.
+ *  - ''        → sectionIndex ровно равен parentPrefix («Page = родитель»)
+ *  - 'N'       → sectionIndex = parentPrefix.N
+ *  - 'N.M'     → parentPrefix.N.M
+ *  - null      → префикс чужой либо родителя нет
+ *
+ * @param {string|undefined} sectionIndex
+ * @param {string|undefined} parentPrefix
+ * @returns {string|null}
+ */
+function extractOwnTail(sectionIndex, parentPrefix) {
+    if (!sectionIndex) return null;
+    const idx = String(sectionIndex).trim();
+    if (!idx) return null;
+
+    if (!parentPrefix) return null;
+    if (idx === parentPrefix) return '';
+    if (idx.startsWith(parentPrefix + '.')) {
+        return idx.slice(parentPrefix.length + 1);
+    }
+    return null;
+}
+
+module.exports = { findInsertPosition, parseIndex, compareParsed, extractOwnTail };

@@ -9,6 +9,7 @@ type ReindexSortFn = (
         pageCascade?: string,
         fixBrokenIndices: boolean,
         compact?: boolean,
+        configPath?: string,
     }
 )
 type ReindexFn = (
@@ -29,32 +30,24 @@ export const reindexDirectoriesModule: ModuleDef = {
     defaultOrder: 62,
     args: [
         {
-            name: 'sortOrder',
-            flag: '--sort-order',
-            type: 'string',
-            description: 'Порядок сортировки toc: ascending | descending | none',
-            default: 'ascending',
+            name: 'sortOrder', flag: '--sort-order', type: 'string',
+            description: 'ascending | descending | none', default: 'ascending'
         },
         {
-            name: 'sortKind',
-            flag: '--sort-kind',
-            type: 'string',
-            description: 'Куда девать неиндексируемые: nonIndexedTop | nonIndexedBottom',
-            default: 'nonIndexedBottom',
+            name: 'sortKind', flag: '--sort-kind', type: 'string',
+            description: 'nonIndexedTop | nonIndexedBottom', default: 'nonIndexedBottom'
         },
         {
-            name: 'pageCascade',
-            flag: '--page-cascade',
-            type: 'string',
-            description: 'Каскад в Page: own | inherit | skip',
-            default: 'own',
+            name: 'fixBrokenIndices', flag: '--fix-broken-indices', type: 'boolean',
+            description: 'Чинить Page с чужим префиксом', default: false
         },
         {
-            name: 'fixBrokenIndices',
-            flag: '--fix-broken-indices',
-            type: 'boolean',
-            description: 'Чинить потомков с неверным префиксом (иначе только warning)',
-            default: false,
+            name: 'compact', flag: '--compact', type: 'boolean',
+            description: 'Сжать нумерацию (sequential): перенумеровать с 1', default: false
+        },
+        {
+            name: 'configPath', flag: '--config', type: 'string',
+            description: 'Путь к .diplodoc-helper.yaml (автопоиск вверх по дереву)'
         },
         {
             name: 'compact',
@@ -77,9 +70,9 @@ export const reindexDirectoriesModule: ModuleDef = {
                 const warnings = reindexDirectory(rootDir, {
                     sortOrder: opts.sortOrder as string | undefined,
                     sortKind: opts.sortKind as string | undefined,
-                    pageCascade: opts.pageCascade as string | undefined,
                     fixBrokenIndices: opts.fixBrokenIndices === true,
                     compact: opts.compact === true,
+                    configPath: typeof opts.configPath === 'string' ? opts.configPath : undefined,
                 });
 
                 if (warnings.length > 0) {
