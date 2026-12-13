@@ -70,6 +70,7 @@ import { smartDeleteModule } from '../smart/smart.delete.module.ts';
 import { yamlFormatModule } from '../yaml/yaml.format.module.ts';
 import { installScriptsModule } from '../installer/install.scripts.module.ts';
 import { miniTocLevelsModule } from '../miniTocLevels/miniTocLevels.module.ts';
+import { linterYamlModule } from '../linter/linter.yaml.module.ts';
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -157,5 +158,7 @@ export function createRegistry(): CommandRegistry {
   r.register(yamlFormatModule);
   r.register(installScriptsModule);
   r.register(miniTocLevelsModule);
+
+  r.register(linterYamlModule);
   return r;
 }

@@ -6,81 +6,67 @@ const YAML = require('yaml');
 
 const { FrontMatterFiles, FrontMatterToc } = require('../model/frontmatter.model');
 const { IndexMdEntryReadIndex } = require('./md.index.entry');
+const { getSectionMetadata } = require('./frontmatter.section.metadata');
+const { deriveIndexFromTitle } = require('../linter/linter.section-index');
+const { parseIndex, compareParsed } = require('./position.algorithm');
 
 /**
  * Сортирует элементы toc.yaml, сохраняя форматирование
  * @param {string} baseDir
+ * @param {'ascending'|'descending'|'none'} sortOrder
+ * @param {'nonIndexedBottom'} sortKind
+ * @param {import('../reindexer/reindex.config').ReindexConfig} [config]
  */
-function sortTocItems(baseDir, sortOrder = 'ascending', sortKind = 'nonIndexedBottom') {
+function sortTocItems(baseDir, sortOrder = 'ascending', sortKind = 'nonIndexedBottom', config) {
     const tocPath = path.join(baseDir, FrontMatterFiles.TOC_YAML);
     if (!fs.existsSync(tocPath)) return;
 
-    const fileContent = fs.readFileSync(tocPath, 'utf8');
-    const tocData = YAML.parse(fileContent) || {};
+    const { loadReindexConfig, resolveRule } = require('../reindexer/reindex.config');
+    const cfg = config || loadReindexConfig(baseDir).config;
 
-    if (!tocData.items || !Array.isArray(tocData.items)) return;
+    const tocData = YAML.parse(fs.readFileSync(tocPath, 'utf8')) || {};
+    if (!Array.isArray(tocData.items)) return;
 
-    // Картируем массив с сохранением исходного порядкового номера (originalIndex)
-    // Это гарантирует, что элементы без индексов не перемешаются между собой!
-    const itemsWithPositions = tocData.items.map(
-        (/** @type {{ [x: string]: string; }} */ item, /** @type {any} */ idx) => {
-            const href = item[FrontMatterToc.ITEMS_HREF] || '';
-            const folderName = href.split('/')[0];
-
-            let sectionIndex = null;
-            if (folderName) {
-                const childFolderPath = path.join(baseDir, folderName);
+    const itemsMeta = tocData.items.map((/** @type {{ [x: string]: any; }} */ item, /** @type {any} */ idx) => {
+        const folderName = (item[FrontMatterToc.ITEMS_HREF] || '').split('/')[0];
+        let sectionType = '', sectionIndex = '';
+        if (folderName) {
+            const idxMd = path.join(baseDir, folderName, FrontMatterFiles.INDEX_MD);
+            if (fs.existsSync(idxMd)) {
                 try {
-                    // Читаем индекс из index.md
-                    const readIdx = IndexMdEntryReadIndex(childFolderPath);
-                    if (readIdx !== undefined && readIdx !== null && readIdx !== '') {
-                        sectionIndex = parseInt(readIdx, 10);
-                    }
-                } catch (e) {
-                    console.error(e);
-                }
+                    const meta = getSectionMetadata(fs.readFileSync(idxMd, 'utf8'));
+                    sectionType = meta.sectionType || '';
+                    sectionIndex = meta.sectionIndex || '';
+                } catch { /* noop */ }
             }
-
-            return {
-                item,
-                index: sectionIndex ? (isNaN(sectionIndex) ? null : sectionIndex) : null,
-                originalIndex: idx, // сохраняем позицию, которая была в файле ДО сортировки
-            };
         }
-    );
+        const rule = resolveRule(cfg, sectionType);
+        const sortPolicy = rule.sortPolicy || 'preserve';
+        const parsed = parseIndex(sectionIndex);
+        return { item, parsed, preserved: sortPolicy === 'preserve', origIdx: idx };
+    });
 
-    // Разделяем на индексированные и неиндексированные
-    const indexed = itemsWithPositions.filter((/** @type {{ index: null; }} */ i) => i.index !== null);
-    const nonIndexed = itemsWithPositions.filter((/** @type {{ index: null; }} */ i) => i.index === null);
+    // все preserved → no-op
+    if (itemsMeta.every((/** @type {{ preserved: any; }} */ i) => i.preserved)) return;
 
-    // Сортируем индексированные по их index
-    // Если индексы равны, сохраняем их исходный порядок (originalIndex)
-    indexed.sort(
-        (
-            /** @type {{ index: number; originalIndex: number; }} */ a,
-            /** @type {{ index: number; originalIndex: number; }} */ b
-        ) => {
-            if (a.index === b.index) {
-                return a.originalIndex - b.originalIndex;
-            }
-            return sortOrder === 'ascending' ? a.index - b.index : b.index - a.index;
-        }
-    );
+    // preserved остаются на своих позициях; остальные сортируются «в своих ячейках»
+    const indexed = itemsMeta.filter((/** @type {{ preserved: any; parsed: null; }} */ i) => !i.preserved && i.parsed !== null);
+    const nonIndexed = itemsMeta.filter((/** @type {{ preserved: any; parsed: null; }} */ i) => !i.preserved && i.parsed === null);
 
-    // Неиндексированные элементы мы ВООБЩЕ НЕ СОРТИРУЕМ,
-    // только сохраняем их исходный порядок относительно друг друга
-    nonIndexed.sort(
-        (/** @type {{ originalIndex: number; }} */ a, /** @type {{ originalIndex: number; }} */ b) =>
-            a.originalIndex - b.originalIndex
-    );
+    indexed.sort((/** @type {{ parsed: number[]; origIdx: number; }} */ a, /** @type {{ parsed: number[]; origIdx: number; }} */ b) => {
+        const cmp = compareParsed(a.parsed, b.parsed);
+        if (cmp !== 0) return sortOrder === 'ascending' ? cmp : -cmp;
+        return a.origIdx - b.origIdx;
+    });
+    nonIndexed.sort((/** @type {{ origIdx: number; }} */ a, /** @type {{ origIdx: number; }} */ b) => a.origIdx - b.origIdx);
 
-    // Собираем итоговый массив обратно
-    let finalOrderedEntries = buildOrderedArray(sortKind, nonIndexed, indexed);
+    let idxI = 0, idxN = 0;
+    tocData.items = itemsMeta.map((/** @type {{ preserved: any; item: any; parsed: null; }} */ m) => {
+        if (m.preserved) return m.item;
+        if (m.parsed !== null) return indexed[idxI++].item;
+        return nonIndexed[idxN++].item;
+    });
 
-    // Извлекаем чистые объекты обратно в tocData
-    tocData.items = finalOrderedEntries.map(entry => entry.item);
-
-    // Записываем в файл
     fs.writeFileSync(tocPath, YAML.stringify(tocData), 'utf8');
 }
 

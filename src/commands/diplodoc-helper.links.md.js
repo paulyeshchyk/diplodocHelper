@@ -4,8 +4,9 @@ const path = require('path');
 const fs = require('fs');
 
 const { decodeLinkPath, encodePathSegments } = require('./diplodoc-helper.links.coder');
-const { isTargetInDeletedTree, findFiles, findDirectories, removeFileOrDirectory } = require('./diplodoc-helper.files');
+const { isTargetInDeletedTree, findFiles, findDirectories } = require('./diplodoc-helper.files');
 const { isExternalLink } = require('../plugins/shared/parser/md/mdLinks');
+const { preflightPermissions, renameToTrash } = require('../plugins/utils/fs.prepare.js');
 
 /** @import {Reference} from './diplodoc-helper.files.js' */
 
@@ -195,9 +196,30 @@ async function updateLinksAfterFileDelete(deletedFilePath, projectRoot, stubText
  * @param {string} projectRoot
  * @param {string} stubText
  */
+
 async function updateLinksAfterDelete(references, deletedPath, projectRoot, stubText) {
     const isDirectory = fs.statSync(deletedPath).isDirectory();
 
+    // 1. preflight — только permissions; lock-и проверятся на шаге 4
+    const issues = preflightPermissions(deletedPath);
+    if (issues.length > 0) {
+        const list = issues.map(i => `  ${i.path} (${i.reason})`).join('\n');
+        throw new Error(
+            `Нет прав на удаление ${issues.length} элементов:\n${list}`,
+        );
+    }
+
+    // 2. commit: атомарный rename в «корзину»
+    let trashPath;
+    try {
+        trashPath = renameToTrash(deletedPath);
+    } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        throw new Error(`Не удалось переименовать в корзину: ${msg}`);
+    }
+
+    // 3. ссылки: по-прежнему используем deletedPath (строковое сравнение),
+    //    т.к. ссылки в других md указывают на старый путь
     if (references.length > 0) {
         if (isDirectory) {
             await updateLinksAfterFolderDelete(deletedPath, projectRoot, stubText);
@@ -205,7 +227,19 @@ async function updateLinksAfterDelete(references, deletedPath, projectRoot, stub
             await updateLinksAfterFileDelete(deletedPath, projectRoot, stubText);
         }
     }
-    removeFileOrDirectory(isDirectory, deletedPath);
+
+    // 4. best-effort delete (lock-и всплывут здесь; дерево проекта уже чистое)
+    try {
+        fs.rmSync(trashPath, { recursive: true, force: true });
+    } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        console.warn(
+            `⚠️  Не удалось очистить корзину: ${trashPath}\n   ${msg}\n` +
+            `   Закройте файлы и удалите вручную или перезапустите команду ` +
+            `(cleanup сработает автоматически при следующем reindex).`,
+        );
+        // не бросаем: ссылки уже обновлены, проект консистентен
+    }
 }
 
 module.exports = {

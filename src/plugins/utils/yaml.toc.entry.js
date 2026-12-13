@@ -8,6 +8,10 @@ const { IndexYamlEntryPatchHRef } = require('./yaml.index.entry');
 
 const { FrontMatterFiles, FrontMatterToc } = require('../model/frontmatter.model');
 
+const { getSectionMetadata } = require('./frontmatter.section.metadata');
+const { deriveIndexFromTitle } = require('../linter/linter.section-index.js');
+const { findInsertPosition } = require('./position.algorithm');
+
 /**
  * @param {string} parentDir
  * @param {any} folderName
@@ -18,7 +22,14 @@ function TocYamlEntryRemove(parentDir, folderName) {
 
     // Читаем и парсим файл в объект
     const fileContent = fs.readFileSync(tocPath, 'utf8');
-    const tocData = YAML.parse(fileContent) || {};
+    let tocData;
+    try {
+        tocData = YAML.parse(fileContent) || {};
+    } catch (e) {
+        throw new Error(
+            `Не удалось разобрать ${tocPath}: ${e instanceof Error ? e.message : String(e)}`,
+        );
+    }
 
     // Если секции items нет или она пустая — делать нечего
     if (!tocData.items || !Array.isArray(tocData.items)) return;
@@ -33,6 +44,112 @@ function TocYamlEntryRemove(parentDir, folderName) {
 
     // Записываем обратно красивый YAML
     fs.writeFileSync(tocPath, YAML.stringify(tocData), 'utf8');
+}
+
+/**
+ * Собирает «снимок» sibling'ов из toc.yaml (в порядке следования), чтобы
+ * применить findInsertPosition. Исключает записи с указанным oldFolderName.
+ * @param {any[]} items
+ * @param {string} parentDir
+ * @param {string} [excludeFolder]
+ * @returns {Array<{ index: string }>}
+ */
+function _siblingIndices(items, parentDir, excludeFolder) {
+    return items
+        .filter(item => {
+            const href = item?.[FrontMatterToc.ITEMS_HREF] || '';
+            const fn = href.split('/')[0];
+            return fn && fn !== excludeFolder;
+        })
+        .map(item => {
+            const fn = (item[FrontMatterToc.ITEMS_HREF] || '').split('/')[0];
+            const idxPath = path.join(parentDir, fn, FrontMatterFiles.INDEX_MD);
+            if (!fs.existsSync(idxPath)) return { index: '' };
+            try {
+                const content = fs.readFileSync(idxPath, 'utf8');
+                const meta = getSectionMetadata(content);
+                const idx = meta.sectionIndex || deriveIndexFromTitle(meta.pureTitle) || '';
+                return { index: String(idx) };
+            } catch {
+                return { index: '' };
+            }
+        });
+}
+
+/**
+ * Вставляет новую запись в toc.yaml по числовому индексу.
+ * @param {string} parentDir
+ * @param {string} composedTitle
+ * @param {string} folderName
+ * @param {string} targetIndex
+ * @returns {{ position: number, reason: string, warning?: string }}
+ */
+function TocYamlEntryInsertByIndex(parentDir, composedTitle, folderName, targetIndex) {
+    const tocPath = path.join(parentDir, FrontMatterFiles.TOC_YAML);
+    if (!fs.existsSync(tocPath)) {
+        return { position: -1, reason: 'no-toc' };
+    }
+    const tocData = YAML.parse(fs.readFileSync(tocPath, 'utf8')) || {};
+    if (!Array.isArray(tocData.items)) tocData.items = [];
+
+    const siblings = _siblingIndices(tocData.items, parentDir);
+    const { position, reason, warning } = findInsertPosition(siblings, targetIndex);
+
+    const newEntry = {
+        [FrontMatterToc.ITEMS_NAME]: composedTitle,
+        [FrontMatterToc.ITEMS_HREF]: `${folderName}/${FrontMatterFiles.INDEX_MD}`,
+        [FrontMatterToc.ITEMS_INCLUDE]: {
+            [FrontMatterToc.ITEMS_INCLUDE_PATH]: `${folderName}/${FrontMatterFiles.TOC_YAML}`,
+            [FrontMatterToc.ITEMS_INCLUDE_MODE]: 'link',
+        },
+    };
+    tocData.items.splice(position, 0, newEntry);
+    fs.writeFileSync(tocPath, YAML.stringify(tocData), 'utf8');
+    if (warning) console.warn(`[toc] ${warning}`);
+    return { position, reason, warning };
+}
+
+/**
+ * Перемещает существующую запись в toc.yaml по её новому числовому индексу.
+ * Если oldFolderName не найден — ведёт себя как InsertByIndex.
+ * @param {string} parentDir
+ * @param {string} oldFolderName
+ * @param {string} composedTitle
+ * @param {string} newFolderName
+ * @param {string} targetIndex
+ * @returns {{ position: number, reason: string, warning?: string }}
+ */
+function TocYamlEntryMoveByIndex(parentDir, oldFolderName, composedTitle, newFolderName, targetIndex) {
+    const tocPath = path.join(parentDir, FrontMatterFiles.TOC_YAML);
+    if (!fs.existsSync(tocPath)) {
+        return { position: -1, reason: 'no-toc' };
+    }
+    const tocData = YAML.parse(fs.readFileSync(tocPath, 'utf8')) || {};
+    if (!Array.isArray(tocData.items)) tocData.items = [];
+
+    // Удаляем старую запись
+    const oldHref = `${oldFolderName}/${FrontMatterFiles.INDEX_MD}`;
+    const oldPos = tocData.items.findIndex(
+        (        /** @type {{ [x: string]: string; }} */ item) => item?.[FrontMatterToc.ITEMS_HREF] === oldHref,
+    );
+    if (oldPos >= 0) tocData.items.splice(oldPos, 1);
+
+    // Считаем позицию среди оставшихся
+    const siblings = _siblingIndices(tocData.items, parentDir);
+    const { position, reason, warning } = findInsertPosition(siblings, targetIndex);
+
+    const newEntry = {
+        [FrontMatterToc.ITEMS_NAME]: composedTitle,
+        [FrontMatterToc.ITEMS_HREF]: `${newFolderName}/${FrontMatterFiles.INDEX_MD}`,
+        [FrontMatterToc.ITEMS_INCLUDE]: {
+            [FrontMatterToc.ITEMS_INCLUDE_PATH]: `${newFolderName}/${FrontMatterFiles.TOC_YAML}`,
+            [FrontMatterToc.ITEMS_INCLUDE_MODE]: 'link',
+        },
+    };
+    tocData.items.splice(position, 0, newEntry);
+    fs.writeFileSync(tocPath, YAML.stringify(tocData), 'utf8');
+    if (warning) console.warn(`[toc] ${warning}`);
+    return { position, reason, warning };
 }
 
 /**
@@ -87,7 +204,14 @@ function TocYamlEntryUpdateOrAppend(parentDir, oldFolderName, composedTitle, new
     if (!fs.existsSync(tocPath)) return;
 
     const fileContent = fs.readFileSync(tocPath, 'utf8');
-    const tocData = YAML.parse(fileContent) || {};
+    let tocData;
+    try {
+        tocData = YAML.parse(fileContent) || {};
+    } catch (e) {
+        throw new Error(
+            `Не удалось разобрать ${tocPath}: ${e instanceof Error ? e.message : String(e)}`,
+        );
+    }
 
     if (!tocData.items || !Array.isArray(tocData.items)) {
         tocData.items = [];
@@ -149,8 +273,11 @@ function TocYamlEntryPatchTitle(folderPath, composedTitle) {
     if (!fs.existsSync(tocPath)) return;
 
     let content = fs.readFileSync(tocPath, 'utf8');
-    const regex = /(title:\s*)(.*)/;
-    content = content.replace(regex, `$1${composedTitle}`);
+    // Захватываем line ending и возвращаем его на место
+    content = content.replace(
+        /^(title:[ \t]*)(.*?)(\r?\n|$)/m,
+        (_m, g1, _g2, g3) => `${g1}${composedTitle}${g3}`,
+    );
     fs.writeFileSync(tocPath, content, 'utf8');
 }
 
@@ -161,21 +288,25 @@ function TocYamlEntryPatchTitle(folderPath, composedTitle) {
  * @param {string} newFolderName
  */
 function TocYamlEntryPatchReference(parentDir, oldFolderName, newFolderName) {
-    // Обновляем toc.yaml родителя
     const tocPath = path.join(parentDir, FrontMatterFiles.TOC_YAML);
     if (fs.existsSync(tocPath)) {
         let content = fs.readFileSync(tocPath, 'utf8');
-        content = content.replace(new RegExp(oldFolderName, 'g'), newFolderName);
+        const escaped = String(oldFolderName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        // Меняем только значения href и include.path — не трогая name/title и т.п.
+        content = content.replace(
+            new RegExp(`((?:href|path):[ \\t]*)${escaped}/`, 'g'),
+            (_m, g1) => `${g1}${newFolderName}/`,
+        );
         fs.writeFileSync(tocPath, content, 'utf8');
     }
 
-    // Обновляем index.yaml родителя
+    // Родительский index.yaml
     IndexYamlEntryPatchHRef(parentDir, oldFolderName, newFolderName, '');
 }
 
 /**
  * @typedef {Object} InsertTocPosition
- * @property {string} label - Текст для QuickPick
+ * @property {string} [label] - Текст для QuickPick
  * @property {string} position - Куда именно вставляем
  * @property {string} [afterName] - Имя папки, ПОСЛЕ которой нужно вставить (если position === 'after')
  */
@@ -192,7 +323,14 @@ function TocYamlEntryInsertAtPosition(targetDir, composedTitle, folderName, posi
     if (!fs.existsSync(tocPath)) return;
 
     const fileContent = fs.readFileSync(tocPath, 'utf8');
-    const tocData = YAML.parse(fileContent) || {};
+    let tocData;
+    try {
+        tocData = YAML.parse(fileContent) || {};
+    } catch (e) {
+        throw new Error(
+            `Не удалось разобрать ${tocPath}: ${e instanceof Error ? e.message : String(e)}`,
+        );
+    }
 
     if (!tocData.items || !Array.isArray(tocData.items)) {
         tocData.items = [];
@@ -251,7 +389,14 @@ function TocYamlEntryMoveWithinSameFile(targetDir, composedTitle, folderName, po
     if (!fs.existsSync(tocPath)) return;
 
     const fileContent = fs.readFileSync(tocPath, 'utf8');
-    const tocData = YAML.parse(fileContent) || {};
+    let tocData;
+    try {
+        tocData = YAML.parse(fileContent) || {};
+    } catch (e) {
+        throw new Error(
+            `Не удалось разобрать ${tocPath}: ${e instanceof Error ? e.message : String(e)}`,
+        );
+    }
 
     if (!tocData.items || !Array.isArray(tocData.items)) return;
 
@@ -308,4 +453,6 @@ module.exports = {
     TocYamlEntryPatchReference,
     TocYamlEntryInsertAtPosition,
     TocYamlEntryMoveWithinSameFile,
+    TocYamlEntryInsertByIndex,
+    TocYamlEntryMoveByIndex,
 };

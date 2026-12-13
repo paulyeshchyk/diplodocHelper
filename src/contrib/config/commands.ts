@@ -2,7 +2,6 @@ import { lazy, lazyVscode } from '../commands.loader.ts';
 import type { CommandSpec } from '../types.ts';
 import { CONFIG_KEY } from './constants.ts';
 
-
 export const COMMANDS: ReadonlyArray<CommandSpec> = [
     {
         id: 'diplodoc-helper.moveContent',
@@ -34,6 +33,11 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
         id: 'diplodoc-helper.moveSection',
         titleKey: 'command.md.section.move',
         handler: lazy(() => require('../../commands/diplodoc-helper.section.Move.js').ux_section_move),
+    },
+    {
+        id: 'diplodoc-helper.dragNDropSection',
+        titleKey: 'command.md.section.dragndrop',
+        handler: lazy(() => require('../../commands/diplodoc-helper.section.DragNDrop.js').ux_section_dragndrop),
     },
     {
         id: 'diplodoc-helper.smart.delete',
@@ -102,6 +106,11 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
         id: 'diplodoc-helper.reindexDirectories',
         titleKey: 'command.fs.naming.update',
         handler: lazy(() => require('../../commands/diplodoc-helper.reindex.directories.js').ux_reindex_directories),
+    },
+    {
+        id: 'diplodoc-helper.reindexCompact',
+        titleKey: 'command.reindex.compact',
+        handler: lazy(() => require('../../commands/diplodoc-helper.reindex.directories.js').ux_reindex_compact),
     },
     {
         id: 'diplodoc-helper.reindexFigures',
@@ -183,7 +192,16 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
         titleKey: 'command.linter.links.check',
         handler: lazy(() => require('../../commands/diplodoc-helper.linter.links.js').ux_linter_links),
     },
-
+    {
+        id: 'diplodoc-helper.linter.yaml',
+        titleKey: 'command.linter.yaml.check',
+        handler: lazy(() => require('../../commands/diplodoc-helper.linter.yaml.js').ux_linter_yaml),
+    },
+    {
+        id: 'diplodoc-helper.fix.yaml',
+        titleKey: 'command.linter.yaml.fix',
+        handler: lazy(() => require('../../commands/diplodoc-helper.linter.yaml.js').ux_fix_yaml),
+    },
     // --- fs ---
     {
         id: 'diplodoc-helper.wipeEmptyDirectories',
@@ -244,5 +262,17 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
         id: 'diplodoc-helper.note.add',
         titleKey: 'command.md.note.add',
         handler: lazy(() => require('../../commands/diplodoc-helper.md.note.js').ux_md_note_add),
+    },
+
+    // --- diplodoc-helper.linter.sectionIndex
+    {
+        id: 'diplodoc-helper.linter.sectionIndex',
+        titleKey: 'command.linter.sectionIndex.check',
+        handler: lazy(() => require('../../commands/diplodoc-helper.linter.section-index.js').ux_linter_section_index),
+    },
+    {
+        id: 'diplodoc-helper.fix.sectionIndex',
+        titleKey: 'command.linter.sectionIndex.fix',
+        handler: lazy(() => require('../../commands/diplodoc-helper.linter.section-index.js').ux_fix_section_index),
     },
 ];

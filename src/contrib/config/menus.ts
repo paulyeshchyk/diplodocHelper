@@ -371,13 +371,49 @@ export const MENUS: ReadonlyArray<MenuSpec> = [
                 }),
             },
             {
+                command: 'diplodoc-helper.linter.sectionIndex',
+                when: WHEN.EXPLORER_IS_FOLDER,
+                group: buildGroup({
+                    order: GROUP_ORDER.GENERATORS,
+                    group: GROUP.DIPLODOC_GENERATORS,
+                    itemOrder: 2,
+                }),
+            },
+            {
+                command: 'diplodoc-helper.fix.sectionIndex',
+                when: WHEN.EXPLORER_IS_FOLDER,
+                group: buildGroup({
+                    order: GROUP_ORDER.GENERATORS,
+                    group: GROUP.DIPLODOC_GENERATORS,
+                    itemOrder: 3,
+                }),
+            },
+            {
                 command: 'diplodoc-helper.wipeEmptyDirectories',
                 when: WHEN.EXPLORER_IS_FOLDER,
                 group: buildGroup({
                     prefix: SEPARATOR_ZONE.AFTER_ALL,
                     order: GROUP_ORDER.GENERATORS,
                     group: GROUP.DIPLODOC_FILES,
-                    itemOrder: 1,
+                    itemOrder: 4,
+                }),
+            },
+            {
+                command: 'diplodoc-helper.linter.yaml',
+                when: WHEN.EXPLORER_IS_FOLDER,
+                group: buildGroup({
+                    order: GROUP_ORDER.GENERATORS,
+                    group: GROUP.DIPLODOC_GENERATORS,
+                    itemOrder: 2,
+                }),
+            },
+            {
+                command: 'diplodoc-helper.fix.yaml',
+                when: WHEN.EXPLORER_IS_FOLDER,
+                group: buildGroup({
+                    order: GROUP_ORDER.GENERATORS,
+                    group: GROUP.DIPLODOC_GENERATORS,
+                    itemOrder: 3,
                 }),
             },
         ],
@@ -400,7 +436,7 @@ export const MENUS: ReadonlyArray<MenuSpec> = [
                 }),
             },
             {
-                command: 'diplodoc-helper.reindexFigures',
+                command: 'diplodoc-helper.reindexCompact',
                 when: WHEN.EXPLORER_IS_FOLDER,
                 group: buildGroup({
                     order: GROUP_ORDER.GENERATORS,
@@ -409,12 +445,21 @@ export const MENUS: ReadonlyArray<MenuSpec> = [
                 }),
             },
             {
-                command: 'diplodoc-helper.reindexFootnotes',
+                command: 'diplodoc-helper.reindexFigures',
                 when: WHEN.EXPLORER_IS_FOLDER,
                 group: buildGroup({
                     order: GROUP_ORDER.GENERATORS,
                     group: GROUP.DIPLODOC_GENERATORS,
                     itemOrder: 3,
+                }),
+            },
+            {
+                command: 'diplodoc-helper.reindexFootnotes',
+                when: WHEN.EXPLORER_IS_FOLDER,
+                group: buildGroup({
+                    order: GROUP_ORDER.GENERATORS,
+                    group: GROUP.DIPLODOC_GENERATORS,
+                    itemOrder: 4,
                 }),
             },
         ],

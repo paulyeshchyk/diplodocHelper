@@ -44,8 +44,16 @@ const nls_ts = {
       links: {
         check: "command.linter.links.check"
       },
+      sectionIndex: {
+        check: "command.linter.sectionIndex.check",
+        fix: "command.linter.sectionIndex.fix"
+      },
       terms: {
         check: "command.linter.terms.check"
+      },
+      yaml: {
+        fix: "command.linter.yaml.fix",
+        check: "command.linter.yaml.check"
       }
     },
     md: {
@@ -88,28 +96,32 @@ const nls_ts = {
         },
         rebuild: "command.md.link.rebuild"
       },
+      note: {
+        add: "command.md.note.add"
+      },
       section: {
         create: "command.md.section.create",
         delete: "command.md.section.delete",
         move: "command.md.section.move",
-        update: "command.md.section.update"
+        update: "command.md.section.update",
+        dragndrop: "command.md.section.dragndrop"
       },
       term: {
         add: "command.md.term.add"
-      },
-      note: {
-        add: "command.md.note.add"
       }
     },
-    yaml: {
-      format: "command.yaml.format"
+    note: {
+      add: "command.note.add"
+    },
+    reindex: {
+      compact: "command.reindex.compact"
     },
     settings: "command.settings",
     smart: {
       delete: "command.smart.delete"
     },
-    note: {
-      add: "command.note.add"
+    yaml: {
+      format: "command.yaml.format"
     }
   },
   crossref: {
@@ -521,7 +533,8 @@ const nls_ts = {
       delete: {
         confirmation: {
           text: "plugin.section.delete.confirmation.text",
-          title: "plugin.section.delete.confirmation.title"
+          title: "plugin.section.delete.confirmation.title",
+          compact_title: "plugin.section.delete.confirmation.compact_title"
         },
         error: {
           critical: "plugin.section.delete.error.critical",

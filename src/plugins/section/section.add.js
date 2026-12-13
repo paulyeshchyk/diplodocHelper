@@ -23,6 +23,10 @@ const {
 } = require('../utils/yaml.base.js');
 const { resolveModuleUi } = require('../utils/module-ui.js');
 
+const { deriveIndexFromTitle } = require('../linter/linter.section-index.js');
+const { TocYamlEntryInsertByIndex } = require('../utils/yaml.toc.entry');
+const { reindexDirectory } = require('../reindexer/reindexer.directories.js');
+
 /**
  * Создание раздела.
  * @param {Record<string, unknown>} opts
@@ -59,6 +63,12 @@ async function run(opts) {
     const sectionIndexCalculated = calculateNextIndex(targetDir);
     const sectionIndex = hasIndex ? await promptSectionIndex(sectionIndexCalculated) : '';
 
+    // magic: для неиндексируемых типов, но с числовым префиксом в названии,
+    // пишем sectionIndex ТОЛЬКО в index.md (frontmatter), не трогая yaml/toc
+    const mdSectionIndex = hasIndex
+        ? sectionIndex
+        : (deriveIndexFromTitle(userSectionName) || sectionIndex);
+
     /** @import {CreateFolderResult} from '../utils/path.directory.js' */
     /** @type {CreateFolderResult?} */
     const folderResult = createSectionFolder(
@@ -82,7 +92,7 @@ async function run(opts) {
             userSectionName,
             sectionType.name,
             sectionType.value,
-            sectionIndex
+            mdSectionIndex          // ← патчим только здесь
         );
 
         IndexYamlFileCreate(
@@ -100,13 +110,29 @@ async function run(opts) {
             sectionIndex
         );
 
-        TocYamlEntryPatchItems(
+        const targetIndex = hasIndex
+            ? sectionIndex
+            : (deriveIndexFromTitle(userSectionName) || '');
+        const insertResult = TocYamlEntryInsertByIndex(
             targetDir,
             fullTitle,
-            sectionType.value,
             folderResult.folderName,
-            sectionIndex
+            targetIndex,
         );
+        if (insertResult.reason === 'invalid') {
+            ui.warn(insertResult.warning);
+        }
+
+        // переиндексация: раздвигает соседей с конфликтующим/меньшим индексом
+        const reindexWarnings = reindexDirectory(targetDir, {
+            sortOrder: 'ascending',
+            sortKind: 'nonIndexedBottom',
+            pageCascade: 'own',
+            fixBrokenIndices: false,
+        });
+        for (const w of reindexWarnings) {
+            ui.warn(w.message);
+        }
 
         ui.info(
             translate(nls_ts.plugin.section.create.info.success, fullTitle, sectionType.label)

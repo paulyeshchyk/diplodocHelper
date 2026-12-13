@@ -13,14 +13,21 @@ function IndexYamlEntryPatchHRef(parentDir, oldFolderName, newFolderName, compos
     if (!fs.existsSync(indexPath)) return;
 
     let content = fs.readFileSync(indexPath, 'utf8');
+    const escaped = String(oldFolderName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-    content = content.replace(new RegExp(`(href:\\s*)${oldFolderName}/`, 'g'), `$1${newFolderName}/`);
-
-    const selfRegex = new RegExp(`(\\s*-\\s+title:\\s*)([^\\n]+)(\\n\\s+href:\\s+)${oldFolderName}/index\\.md`, 'g');
-    content = content.replace(selfRegex, `$1${composedTitle}$3${newFolderName}/index.md`);
+    const selfRegex = new RegExp(
+        `(\\s*-\\s+title:\\s*)([^\\n]+)(\\n\\s+href:\\s+)${escaped}/index\\.md`,
+        'g',
+    );
+    content = content.replace(
+        new RegExp(`(href:\\s*)${escaped}/`, 'g'),
+        (_m, g1) => `${g1}${newFolderName}/`,
+    );
+    content = content.replace(selfRegex, (_m, g1, _title, g3) => `${g1}${composedTitle}${g3}${newFolderName}/index.md`);
 
     fs.writeFileSync(indexPath, content, 'utf8');
 }
+
 /**
  * Обновляет index.yaml
  * @param {string} folderPath
@@ -39,16 +46,14 @@ function IndexYamlEntryPatchSection(folderPath, pureTitle, sectionTypeName, sect
         sectionIndex && sectionIndex.trim() !== '' ? `${sectionLabel} ${sectionIndex}. ${pureTitle}` : pureTitle;
 
     // Простая замена по ключам
-    content = content.replace(/^title:.*/m, `title: ${composedTitle}`);
-
-    content = content.replace(/^pureTitle:.*/m, `pureTitle: ${pureTitle}`);
-
-    content = content.replace(/^sectionType:.*/m, `sectionType: ${sectionTypeName}`);
-
+    content = content.replace(/^(title:)(.*?)(\r?\n|$)/m, (_m, g1, _g2, g3) => `${g1} ${composedTitle}${g3}`);
+    content = content.replace(/^(pureTitle:)(.*?)(\r?\n|$)/m, (_m, g1, _g2, g3) => `${g1} ${pureTitle}${g3}`);
+    content = content.replace(/^(sectionType:)(.*?)(\r?\n|$)/m, (_m, g1, _g2, g3) => `${g1} ${sectionTypeName}${g3}`);
     if (sectionIndex && sectionIndex.trim() !== '') {
-        content = content.replace(/^sectionIndex:.*/m, `sectionIndex: ${sectionIndex}`);
+        content = content.replace(/^(sectionIndex:)(.*?)(\r?\n|$)/m,
+            (_m, g1, _g2, g3) => `${g1} ${sectionIndex}${g3}`);
     } else {
-        content = content.replace(/^sectionIndex:.*\r?\n?/m, '');
+        content = content.replace(/^sectionIndex:.*(\r?\n|$)/m, '');
     }
 
     fs.writeFileSync(yamlPath, content, 'utf8');

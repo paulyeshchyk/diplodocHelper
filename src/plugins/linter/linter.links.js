@@ -272,4 +272,4 @@ function lintInternalLinks(rootDir) {
     };
 }
 
-module.exports = { lintInternalLinks };
+module.exports = { lintInternalLinks, collectMdFiles, loadTocYaml };

@@ -24,6 +24,11 @@ const {
 const { updateLinksAfterRename } = require('../../commands/diplodoc-helper.links.md.js');
 const { resolveModuleUi } = require('../utils/module-ui.js');
 
+const { TocYamlEntryMoveByIndex } = require('../utils/yaml.toc.entry.js')
+
+const { deriveIndexFromTitle, setSectionIndex } = require('../linter/linter.section-index.js');
+const { reindexDirectory } = require('../reindexer/reindexer.directories.js');
+
 /**
  * @param {Record<string, unknown>} opts
  * @param {{ fsPath: string }} [opts.uri]
@@ -57,17 +62,25 @@ async function run(opts) {
         return;
     }
 
-    let finalIndex = newSectionObject.userIndex?.trim() || '';
     const newPureTitle = newSectionObject.newPureTitle;
     const newSectionTypeObj = newSectionObject.newSectionType;
+    const isIndexed = isIndexedSectionType(newSectionTypeObj);
 
-    const isIndexChanged = currentIndex !== finalIndex;
-    const isTypeChanged = currentSectionType !== newSectionTypeObj.value;
-    const needSorting = isIndexChanged || isTypeChanged;
+    let finalIndex = newSectionObject.userIndex?.trim() || '';
+    if (!isIndexed) finalIndex = '';
 
-    if (!isIndexedSectionType(newSectionTypeObj)) {
-        finalIndex = '';
-    }
+    // эффективный индекс для позиционирования в toc
+    const oldEffectiveIndex = String(currentIndex || '').trim()
+        || deriveIndexFromTitle(currentPureTitle)
+        || '';
+    const newEffectiveIndex = isIndexed
+        ? finalIndex
+        : (deriveIndexFromTitle(newPureTitle) || '');
+    const indexChanged = oldEffectiveIndex !== newEffectiveIndex;
+
+    const mdSectionIndex = isIndexed
+        ? finalIndex
+        : (deriveIndexFromTitle(newPureTitle) || '');
 
     const fullTitle = composeFullTitle(finalIndex, newSectionTypeObj, newPureTitle);
     const newFolderName = composeFolderName(finalIndex, newSectionTypeObj, newPureTitle);
@@ -77,17 +90,44 @@ async function run(opts) {
         throw new Error(translate(nls_ts.plugin.section.rename.error.folderexists, newFolderName));
     }
 
+    console.log(
+        `[Rename] isIndexed=${isIndexed} finalIndex=${JSON.stringify(finalIndex)} ` +
+        `mdSectionIndex=${JSON.stringify(mdSectionIndex)} ` +
+        `oldFolder=${oldFolderName} newFolder=${newFolderName}`
+    );
+
+    // --- утилита: безусловно привести sectionIndex в index.md к нужному значению ---
+    const applyMdSectionIndex = (folderPath) => {
+        const mdPath = path.join(folderPath, 'index.md');
+        if (!fs.existsSync(mdPath)) {
+            console.warn(`[Rename] index.md не найден: ${mdPath}`);
+            return;
+        }
+        const content = fs.readFileSync(mdPath, 'utf8');
+        const updated = setSectionIndex(content, mdSectionIndex);
+        if (updated === null) {
+            console.warn(`[Rename] setSectionIndex вернул null для ${mdPath} — frontmatter не распознан`);
+            return;
+        }
+        if (updated !== content) {
+            fs.writeFileSync(mdPath, updated, 'utf8');
+            console.log(`[Rename] sectionIndex="${mdSectionIndex}" записан в ${mdPath}`);
+        }
+    };
+
     let finalFolderName = oldFolderName;
 
     try {
-        TocYamlEntryUpdateOrAppend(
-            parentDir,
-            oldFolderName,
-            fullTitle,
-            finalFolderName,
-            newSectionTypeObj.value,
-            finalIndex
-        );
+        if (indexChanged) {
+            TocYamlEntryMoveByIndex(
+                parentDir, oldFolderName, fullTitle, newFolderName, newEffectiveIndex,
+            );
+        } else {
+            TocYamlEntryUpdateOrAppend(
+                parentDir, oldFolderName, fullTitle, finalFolderName,
+                newSectionTypeObj.value, finalIndex,
+            );
+        }
 
         if (newFolderName !== oldFolderName) {
             finalFolderName = DiplodocSectionPatch(
@@ -107,18 +147,24 @@ async function run(opts) {
             );
         }
 
+        // «магия» — всегда, для неиндексируемых типов с числовым префиксом
+        if (!isIndexed && mdSectionIndex) {
+            applyMdSectionIndex(path.join(parentDir, finalFolderName));
+        }
+
         const projectRoot = getLanguageRoot(parentDir);
         const effectiveOldPath = oldFolderPath;
         const effectiveNewPath = path.join(parentDir, finalFolderName);
         await updateLinksAfterRename(effectiveOldPath, effectiveNewPath, projectRoot, '**удалено**');
-
-        if (needSorting) {
-            console.log('Параметры сортировки изменились. Запускаем sortTocItems...');
-            sortTocItems(parentDir);
-        } else {
-            console.log('Изменилось только имя. Сортировка пропущена.');
+        if (indexChanged) {
+            const reindexWarnings = reindexDirectory(parentDir, {
+                sortOrder: 'ascending',
+                sortKind: 'nonIndexedBottom',
+                pageCascade: 'own',
+                fixBrokenIndices: false,
+            });
+            for (const w of reindexWarnings) ui.warn(w.message);
         }
-
         ui.info(
             translate(nls_ts.plugin.section.rename.info.success, oldFolderName, finalFolderName)
         );

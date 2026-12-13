@@ -2,6 +2,19 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Build: Dev",
+      "type": "shell",
+      "command": "npm run package",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "clear": true,
+        "panel": "shared"
+      }
+    },
+    {
       "label": "Build: Production (VSIX)",
       "type": "shell",
       "command": "npm run build",

@@ -1,13 +1,13 @@
 // utils/sectionTitle.js
 
-const { FrontMatterSectionTypesIndexed } = require('../model/frontmatter.model');
+const { FrontMatterSectionTypesIndexed2 } = require('../model/frontmatter.model');
 const { TEMPLATE_FOLDER_NAME } = require('../model/frontmatter.templates');
 
 /**
  * @param {import("../model/section.model").SectionTypeOption} sectionType
  */
 function isIndexedSectionType(sectionType) {
-    return FrontMatterSectionTypesIndexed.includes(sectionType.name);
+    return FrontMatterSectionTypesIndexed2.includes(sectionType.name);
 }
 
 /**

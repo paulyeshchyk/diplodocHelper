@@ -12,6 +12,7 @@ const { updateLinksAfterDelete } = require('../../commands/diplodoc-helper.links
 const { findReferencesToMdSection } = require('../../commands/diplodoc-helper.file.md.js');
 const { SectionDeleteMessageBuilder } = require('../../commands/vscode.message.builder.js');
 const { resolveModuleUi } = require('../utils/module-ui.js');
+const { reindexDirectoriesModule } = require('../../plugins/reindexer/reindexer.directories.module.ts');
 
 /**
  * @param {Record<string, unknown>} opts
@@ -48,14 +49,27 @@ async function run(opts) {
 
     const message = new SectionDeleteMessageBuilder(folderName).build(references);
     const confirmLabel = translate(nls_ts.plugin.section.delete.confirmation.title);
-    const confirm = await vscode.window.showWarningMessage(message, { modal: true }, confirmLabel);
-    if (confirm !== confirmLabel) {
-        return;
-    }
+    const compactLabel = translate(nls_ts.plugin.section.delete.confirmation.compact_title);
+
+    const choice = await vscode.window.showWarningMessage(
+        message, { modal: true }, confirmLabel, compactLabel,
+    );
+    if (choice !== confirmLabel && choice !== compactLabel) return;
 
     try {
         TocYamlEntryRemove(parentDir, folderName);
         await updateLinksAfterDelete(references, targetDir, projectRoot, '**удалено**');
+
+        if (choice === compactLabel) {
+            const impl = await reindexDirectoriesModule.load();
+            await impl.run({
+                rootDir: parentDir,
+                uiMode: 'vscode',
+                compact: true,
+                sortOrder: 'none',
+            });
+        }
+
         ui.info(translate(nls_ts.plugin.section.delete.info.success, folderName));
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);

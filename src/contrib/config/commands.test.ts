@@ -82,14 +82,17 @@ describe('COMMANDS frozen snapshot (ids)', () => {
             'diplodoc-helper.linter.abbrs',
             'diplodoc-helper.linter.links',
             'diplodoc-helper.linter.terms',
+            'diplodoc-helper.linter.yaml',
             'diplodoc-helper.link.addAnchor',
             'diplodoc-helper.moveContent',
             'diplodoc-helper.moveSection',
+            'diplodoc-helper.dragNDropSection',
             'diplodoc-helper.note.add',
             'diplodoc-helper.pasteImageFromClipboard',
             'diplodoc-helper.pasteImageFromList',
             'diplodoc-helper.pasteLink',
             'diplodoc-helper.reindexDirectories',
+            'diplodoc-helper.reindexCompact',
             'diplodoc-helper.reindexFigures',
             'diplodoc-helper.reindexFootnotes',
             'diplodoc-helper.renameSection',
@@ -100,6 +103,9 @@ describe('COMMANDS frozen snapshot (ids)', () => {
             'diplodoc-helper.yaml.format',
             'diplodoc-helper.handleTableSize',
             'diplodoc-helper.md.format',
+            'diplodoc-helper.fix.sectionIndex',
+            'diplodoc-helper.fix.yaml',
+            'diplodoc-helper.linter.sectionIndex'
         ].sort());
     });
 });
