@@ -200,6 +200,17 @@ class AbbrMarkdownRenderer {
             '',
         ];
     }
+
+    static renderFootnoteDef(n, content) {
+        const parts = String(content).split('\n');
+        if (parts.length === 1) {
+            return [renderTemplate('footnote.md', { N: String(n), TEXT: parts[0] })];
+        }
+        const [first, ...rest] = parts;
+        const result = [renderTemplate('footnote.md', { N: String(n), TEXT: first })];
+        for (const l of rest) result.push('    ' + l);
+        return result;
+    }
 }
 
 /**
@@ -246,15 +257,91 @@ class AbbrsIndexWriter {
         const lines = [];
 
         lines.push(...AbbrMarkdownRenderer.renderHeader(this.labels.title));
-
         if (this.showWarnings) {
-            const bannerLines = this.buildUndefinedBannerLines(sortedEntries);
-            lines.push(...bannerLines);
+            lines.push(...this.buildUndefinedBannerLines(sortedEntries));
         }
 
-        lines.push(...this.buildEntriesLines(sortedEntries));
+        const { entriesLines, footnoteDefs } = this.buildEntriesLinesAndFootnotes(sortedEntries);
+        lines.push(...entriesLines);
+
+        if (footnoteDefs.length > 0) {
+            lines.push('');
+            for (const f of footnoteDefs) {
+                lines.push(...AbbrMarkdownRenderer.renderFootnoteDef(f.n, f.content));
+            }
+        }
 
         AbbrsFileStorage.writeAll(this.outputDir, this.labels.title, lines);
+    }
+
+    buildEntriesLinesAndFootnotes(sortedEntries) {
+        const entriesLines = [];
+        const footnoteDefs = [];
+        let currentLetter = '';
+        let footnoteCounter = 1;
+
+        for (const entry of sortedEntries) {
+            if (!entry.abbr) continue;
+            try {
+                const letter = entry.abbr.charAt(0).toUpperCase();
+
+                if (letter !== currentLetter) {
+                    const needsBlank =
+                        entriesLines.length > 0 && entriesLines[entriesLines.length - 1] !== '';
+                    entriesLines.push(
+                        ...AbbrMarkdownRenderer.renderLetterHeading(letter, needsBlank)
+                    );
+                    currentLetter = letter;
+                }
+
+                const transformed = applyLocalFootnotes(
+                    entry.full,
+                    entry.footNotes,
+                    footnoteCounter
+                );
+                footnoteCounter = transformed.nextCounter;
+                footnoteDefs.push(...transformed.emitted);
+
+                const entryForRender = { ...entry, full: transformed.text };
+
+                entriesLines.push(
+                    ...AbbrMarkdownRenderer.renderEntryDefinition(entryForRender, {
+                        showWarnings: this.showWarnings,
+                        noDictWarning: this.labels.noDictWarning,
+                    })
+                );
+
+                if (entry.rank === 0) {
+                    if (this.showUnused) {
+                        entriesLines.push(
+                            ...AbbrMarkdownRenderer.renderUnusedBlock(this.labels.unusedText)
+                        );
+                    }
+                    continue;
+                }
+
+                const occurrenceLines = AbbrOccurrenceBuilder.buildLines(
+                    entry.abbr,
+                    entry.pages,
+                    this.lang
+                );
+                entriesLines.push(
+                    ...AbbrMarkdownRenderer.renderOccurrencesCut(
+                        this.labels.cutTitle,
+                        occurrenceLines
+                    )
+                );
+            } catch (e) {
+                continue;
+            }
+        }
+
+        return { entriesLines, footnoteDefs };
+    }
+
+    // backward-compat
+    buildEntriesLines(sortedEntries) {
+        return this.buildEntriesLinesAndFootnotes(sortedEntries).entriesLines;
     }
 
     /**
@@ -279,44 +366,6 @@ class AbbrsIndexWriter {
             '',
         ];
     }
-
-    /**
-     * @param {object[]} sortedEntries
-     * @returns {string[]}
-     */
-    buildEntriesLines(sortedEntries) {
-        const lines = [];
-        let currentLetter = '';
-
-        for (const entry of sortedEntries) {
-            const letter = entry.abbr.charAt(0).toUpperCase();
-
-            if (letter !== currentLetter) {
-                const needsBlank = lines.length > 0 && lines[lines.length - 1] !== '';
-                lines.push(...AbbrMarkdownRenderer.renderLetterHeading(letter, needsBlank));
-                currentLetter = letter;
-            }
-
-            lines.push(
-                ...AbbrMarkdownRenderer.renderEntryDefinition(entry, {
-                    showWarnings: this.showWarnings,
-                    noDictWarning: this.labels.noDictWarning,
-                })
-            );
-
-            if (entry.rank === 0) {
-                if (this.showUnused) {
-                    lines.push(...AbbrMarkdownRenderer.renderUnusedBlock(this.labels.unusedText));
-                }
-                continue;
-            }
-
-            const occurrenceLines = AbbrOccurrenceBuilder.buildLines(entry.abbr, entry.pages, this.lang);
-            lines.push(...AbbrMarkdownRenderer.renderOccurrencesCut(this.labels.cutTitle, occurrenceLines));
-        }
-
-        return lines;
-    }
 }
 
 /**
@@ -332,6 +381,27 @@ function writeAbbrsIndex(outputDir, abbrMap, lang, options = {}) {
     writer.write();
 }
 
+
+function applyLocalFootnotes(text, footNotes, localStart) {
+    if (!footNotes || footNotes.length === 0) {
+        return { text, emitted: [], nextCounter: localStart };
+    }
+    const localToFile = new Map();
+    const emitted = [];
+    let counter = localStart;
+    const newText = String(text).replace(/\[\^(\d+)\]/g, (match, n) => {
+        const localN = parseInt(n, 10);
+        if (localToFile.has(localN)) return `[^${localToFile.get(localN)}]`;
+        const content = footNotes[localN - 1];
+        if (content === undefined) return match;
+        const fileN = counter++;
+        localToFile.set(localN, fileN);
+        emitted.push({ n: fileN, content });
+        return `[^${fileN}]`;
+    });
+    return { text: newText, emitted, nextCounter: counter };
+}
+
 module.exports = {
     writeAbbrsIndex,
     AbbrsIndexWriter,
@@ -339,4 +409,5 @@ module.exports = {
     AbbrOccurrenceBuilder,
     AbbrMarkdownRenderer,
     AbbrsFileStorage,
+    applyLocalFootnotes,
 };

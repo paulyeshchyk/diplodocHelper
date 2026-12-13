@@ -280,4 +280,9 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
         titleKey: 'command.term.footnote.add',
         handler: lazy(() => require('../../commands/diplodoc-helper.term.AddFootnote.js').ux_term_add_footnote),
     },
+    {
+        id: 'diplodoc-helper.abbr.footnote.Add',
+        titleKey: 'command.abbr.footnote.add',
+        handler: lazy(() => require('../../commands/diplodoc-helper.abbr.AddFootnote.js').ux_abbr_add_footnote),
+    },
 ];

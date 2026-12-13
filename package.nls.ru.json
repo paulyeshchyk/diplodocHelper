@@ -1,4 +1,5 @@
 {
+  "command.abbr.footnote.add": "command.abbr.footnote.add",
   "command.contextmap.generate": "[DiplodocHelper] Создать карту контекстов",
   "command.fe.abbrs.generate": "[DiplodocHelper] Сокращения: собрать/обновить список",
   "command.fe.context.generate": "[DiplodocHelper] Создать страницу контекстов",

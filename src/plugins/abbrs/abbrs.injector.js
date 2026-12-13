@@ -16,6 +16,10 @@ const abbrOccurrenceId = (s, n) => InlineAnnotation_Make_AnchorId.makeOccurrence
 const escapeHtml = Html_Escape_Text.escape;
 const jsonEscapeHtmlForDiplodoc = Html_Escape_JsonString.escape;
 
+function stripFootnoteMarkers(text) {
+  return String(text || '').replace(/\[\^\d+\]/g, '');
+}
+
 function isInsideAnchor(html, matchIndex) {
   const before = html.substring(0, matchIndex);
   return before.lastIndexOf("<a ") > before.lastIndexOf("</a>");
@@ -35,13 +39,19 @@ function extractDataAbbr(attrs, jsonEscaped = false) {
 }
 
 function renderTooltipHtml(p) {
+  const lang = p.lang || "ru";
+  const ariaLabel = lang === "ru" ? "Определение сокращения" : "Abbreviation definition";
+
+  const full = stripFootnoteMarkers(p.full);
+  const desc = p.description ? stripFootnoteMarkers(p.description) : "";
+
   let content = renderTemplate("tooltip.title.html", {
     ABBR: escapeHtml(p.abbr),
-    FULL: p.full,
+    FULL: full,
   });
-  if (p.description) {
+  if (desc) {
     content += renderTemplate("tooltip.description.html", {
-      DESCRIPTION: p.description,
+      DESCRIPTION: desc,
     });
   }
   if (p.linkHref) {
@@ -54,7 +64,7 @@ function renderTooltipHtml(p) {
   return renderTemplate("tooltip.html", {
     ATTRS: p.attrs,
     ID_ATTR: p.idAttr,
-    ARIA_LABEL: escapeHtml(p.full),
+    ARIA_LABEL: ariaLabel,
     INNER: escapeHtml(p.inner),
     CONTENT: content,
   });
@@ -115,6 +125,7 @@ function injectAbbrTitlesIntoHtml(html, dictionary, lang) {
 
     return renderTooltipHtml({
       abbr: lookupAbbr, // в tooltip title идёт каноническое сокращение
+      lang,
       full: def.full,
       description: def.description,
       attrs, // сохраняет class="term"? нет, class пропущен выше; сохраняет data-abbr и id
@@ -166,6 +177,7 @@ function injectAbbrTitlesIntoHtml(html, dictionary, lang) {
 
     return renderTooltipForJson({
       abbr: lookupAbbr,
+      lang,
       full: def.full,
       description: def.description,
       attrs: rawAttrs,
@@ -256,7 +268,7 @@ function runGeneration({ buildDir, docsRoot }) {
       }
       const unmatchedNote = totalUnmatched > 0 ? `; ${totalUnmatched} без определений` : "";
 
-    //   console.log(`[abbrTitles] ${lang}: ${totalReplaced} <abbr> обогащено в ${filesChanged} файлах${unmatchedNote}`);
+      //   console.log(`[abbrTitles] ${lang}: ${totalReplaced} <abbr> обогащено в ${filesChanged} файлах${unmatchedNote}`);
       results.success.push(lang);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -274,4 +286,5 @@ module.exports = {
   injectAbbrsClientScript,
   extractDataAbbr,
   renderTooltipHtml,
+  stripFootnoteMarkers,
 };

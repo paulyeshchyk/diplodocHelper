@@ -3,23 +3,57 @@ const path = require('path');
 const yaml = require('js-yaml');
 const { getAbbrOutputDir } = require('./abbrs.paths');
 const { Sanitizer } = require('../utils/sanitize');
+const { sanitizeFootnote } = require('../utils/dictionary.footnotes');
 
 const DICT_FILENAME = 'abbreviations.yaml';
 
 /**
- * Путь к словарю сокращений: {langDir}/<subdir>/abbreviations.yaml
  * @param {string} langDir
- * @param {string} [lang]
- * @returns {string}
+ * @param {string | undefined} lang
  */
 function getAbbrDictionaryPath(langDir, lang) {
     return path.join(getAbbrOutputDir(langDir, lang), DICT_FILENAME);
 }
 
 /**
+ * @param {string[] | null | undefined} rawList
+ * @param {string} definitionText
+ * @param {string} dictPath
+ * @param {string} abbr
+ * @param {string} fieldName
+ */
+function parseFootNotes(rawList, definitionText, dictPath, abbr, fieldName) {
+    if (rawList === undefined || rawList === null) return undefined;
+    if (!Array.isArray(rawList)) {
+        console.warn(
+            `[abbrs] ${dictPath}: "${abbr}" — поле ${fieldName} должно быть массивом. Пропущено.`
+        );
+        return undefined;
+    }
+    const clean = rawList.map(sanitizeFootnote).filter(s => s.length > 0);
+    if (clean.length === 0) return undefined;
+
+    const refs = new Set();
+    for (const mm of String(definitionText || '').matchAll(/\[\^(\d+)\]/g)) {
+        refs.add(parseInt(mm[1], 10));
+    }
+    const maxRef = refs.size > 0 ? Math.max(...refs) : 0;
+    if (maxRef > clean.length) {
+        console.warn(
+            `[abbrs] ${dictPath}: "${abbr}" — ${fieldName}: ссылок до [^${maxRef}], описаний ${clean.length}.`
+        );
+    }
+    if (clean.length > maxRef) {
+        console.warn(
+            `[abbrs] ${dictPath}: "${abbr}" — ${fieldName}: описаний ${clean.length}, используется ${maxRef}. Лишние не выводятся.`
+        );
+    }
+    return clean;
+}
+
+/**
  * @param {string} langDir
- * @param {string} [lang]
- * @returns {Map<string, import('./abbrs.model').AbbrDefinition>}
+ * @param {string | undefined} [lang]
  */
 function loadAbbrDictionary(langDir, lang) {
     let dictPath;
@@ -56,11 +90,28 @@ function loadAbbrDictionary(langDir, lang) {
                 continue;
             }
 
+            const footNotes = parseFootNotes(entry.footNotes, full, dictPath, abbr, 'footNotes');
+            const descriptionFootNotes = entry.description
+                ? parseFootNotes(
+                    entry.descriptionFootNotes,
+                    String(entry.description || ''),
+                    dictPath,
+                    abbr,
+                    'descriptionFootNotes'
+                )
+                : undefined;
+
             map.set(abbr, {
                 abbr,
                 full,
-                category: entry.category ? Sanitizer.stripTags(String(entry.category).trim()) : undefined,
-                description: entry.description ? Sanitizer.sanitizeHtml(String(entry.description).trim()) : undefined,
+                category: entry.category
+                    ? Sanitizer.stripTags(String(entry.category).trim())
+                    : undefined,
+                description: entry.description
+                    ? Sanitizer.sanitizeHtml(String(entry.description).trim())
+                    : undefined,
+                footNotes,
+                descriptionFootNotes,
             });
         }
         return map;
@@ -71,4 +122,4 @@ function loadAbbrDictionary(langDir, lang) {
     }
 }
 
-module.exports = { loadAbbrDictionary, getAbbrDictionaryPath };
+module.exports = { loadAbbrDictionary, getAbbrDictionaryPath, sanitizeFootnote, parseFootNotes };

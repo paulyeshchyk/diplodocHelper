@@ -24,6 +24,8 @@ export const WHEN = {
     // editor: yaml
     EDITOR_LANG_YAML: '(editorLangId == yaml)',
     EDITOR_LANG_YAML_AND_SELECTION: '(editorLangId == yaml && editorHasSelection)',
+    EDITOR_LANG_ABBRSYAML_AND_SELECTION: '(editorLangId == yaml && editorHasSelection && resourceFilename = abbreviations.yaml")',
+    EDITOR_LANG_TERMSYAML_AND_SELECTION: '(editorLangId == yaml && editorHasSelection && resourceFilename = terms.yaml")',
 
     // editor: yaml OR markdown
     EDITOR_LANG_YAML_MD_YAML: '(editorLangId == yaml || editorLangId == markdown)',

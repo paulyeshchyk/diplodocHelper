@@ -2,72 +2,39 @@
 const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
-const { getAbbrDictionaryPath } = require('./abbrs.dictionary');
+const { getAbbrDictionaryPath, sanitizeFootnote } = require('./abbrs.dictionary');
 const { Sanitizer } = require('../utils/sanitize');
+const {
+    formatEntry,
+    serializeDictionaryFile,
+    extractHeader,
+} = require('../utils/dictionary.serializer');
+
+const CFG = { keyField: 'abbr', defField: 'full' };
 
 function formatAbbrEntry(entry) {
-    let lines = [];
-    const abbrKey = entry.abbr ? yaml.dump(entry.abbr, { lineWidth: -1 }).trim() : '""';
-    lines.push(`- abbr: ${abbrKey}`);
-
-    if (entry.full) {
-        lines.push(`  full: |-`);
-        const fullLines = String(entry.full).split('\n');
-        fullLines.forEach(l => lines.push(`    ${l}`));
-    } else {
-        lines.push(`  full: ""`);
-    }
-
-    if (entry.category && String(entry.category).trim() !== '') {
-        lines.push(`  category: ${yaml.dump(entry.category, { lineWidth: -1 }).trim()}`);
-    } else {
-        lines.push(`  category:`);
-    }
-
-    if (entry.description && String(entry.description).trim() !== '') {
-        lines.push(`  description: |-`);
-        const descLines = String(entry.description).split('\n');
-        descLines.forEach(l => lines.push(`    ${l}`));
-    } else {
-        lines.push(`  description:`);
-    }
-
-    return lines.join('\n');
+    return formatEntry(entry, CFG);
 }
 
-/**
- * Append-insert в словарь сокращений с сохранением сортировки,
- * добавлением пустых строк и алфавитных разделителей.
- *
- * @param {string} langDir
- * @param {{ abbr: string, full: string, category?: string, description?: string }} entry
- * @param {string} [lang]
- * @returns {boolean} true — добавлено, false — уже было
- */
 function appendAbbrToDictionary(langDir, entry, lang) {
     const dictPath = getAbbrDictionaryPath(langDir, lang);
     const normalizedAbbr = Sanitizer.stripTags(String(entry.abbr || ''));
     if (!normalizedAbbr) return false;
 
-    /** @type {any[]} */
     let entries = [];
     let header = '';
 
     if (fs.existsSync(dictPath)) {
         const existing = fs.readFileSync(dictPath, 'utf8');
-
-        const firstEntryMatch = existing.match(/^-\s+abbr\s*:/m);
-        if (firstEntryMatch && firstEntryMatch.index > 0) {
-            header = existing.slice(0, firstEntryMatch.index);
-        }
-
+        header = extractHeader(existing, CFG.keyField);
         try {
             const loaded = yaml.load(existing);
             if (Array.isArray(loaded)) {
-                // ── NEW: сверяем дубли по очищенному abbr ──
-                const exists = loaded.some(e =>
-                    e && typeof e === 'object' &&
-                    Sanitizer.stripTags(String(e.abbr || '')) === normalizedAbbr
+                const exists = loaded.some(
+                    e =>
+                        e &&
+                        typeof e === 'object' &&
+                        Sanitizer.stripTags(String(e.abbr || '')) === normalizedAbbr
                 );
                 if (exists) return false;
                 entries = loaded;
@@ -84,10 +51,14 @@ function appendAbbrToDictionary(langDir, entry, lang) {
             '# Формат:',
             '#   - abbr: <как в тексте>',
             '#     full: |-',
-            '#       Полная форма (можно использовать Markdown-ссылки).',
+            '#       Полная форма (можно использовать Markdown-ссылки и сноски [^N]).',
             '#     category:',
             '#     description: |-',
             '#       Текст описания.',
+            '#     footNotes:',
+            '#       - Описание сноски к full (только plain text и <a>).',
+            '#     descriptionFootNotes:',
+            '#       - Описание сноски к description (только plain text и <a>).',
             '',
         ].join('\n');
     }
@@ -102,34 +73,21 @@ function appendAbbrToDictionary(langDir, entry, lang) {
     if (entry.description && String(entry.description).trim()) {
         newEntry.description = Sanitizer.sanitizeHtml(String(entry.description).trim());
     }
+    if (Array.isArray(entry.footNotes)) {
+        const cleaned = entry.footNotes.map(s => sanitizeFootnote(String(s))).filter(s => s.length > 0);
+        if (cleaned.length > 0) newEntry.footNotes = cleaned;
+    }
+    if (Array.isArray(entry.descriptionFootNotes)) {
+        const cleaned = entry.descriptionFootNotes
+            .map(s => sanitizeFootnote(String(s)))
+            .filter(s => s.length > 0);
+        if (cleaned.length > 0) newEntry.descriptionFootNotes = cleaned;
+    }
     entries.push(newEntry);
 
-    // Сортировка по abbr
-    entries.sort((a, b) =>
-        String(a.abbr || '').localeCompare(String(b.abbr || ''), 'ru', { sensitivity: 'base' })
-    );
-
-    let bodyLines = [];
-    let currentLetter = '';
-
-    for (const item of entries) {
-        const firstLetter = String(item.abbr || '').charAt(0).toUpperCase();
-
-        if (firstLetter && firstLetter !== currentLetter) {
-            currentLetter = firstLetter;
-            bodyLines.push(`# ── ${currentLetter} ──`);
-            bodyLines.push('');
-        }
-
-        bodyLines.push(formatAbbrEntry(item));
-        bodyLines.push('');
-    }
-
-    const finalContent = header.trimEnd() + '\n\n' + bodyLines.join('\n').trimEnd() + '\n';
-
     fs.mkdirSync(path.dirname(dictPath), { recursive: true });
-    fs.writeFileSync(dictPath, finalContent, 'utf8');
+    fs.writeFileSync(dictPath, serializeDictionaryFile(entries, header, CFG), 'utf8');
     return true;
 }
 
-module.exports = { appendAbbrToDictionary };
+module.exports = { appendAbbrToDictionary, formatAbbrEntry };

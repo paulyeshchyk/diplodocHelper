@@ -3,6 +3,11 @@ const { translate } = require('./nls_loader');
 
 const nls_ts = {
   command: {
+    abbr: {
+      footnote: {
+        add: "command.abbr.footnote.add"
+      }
+    },
     contextmap: {
       generate: "command.contextmap.generate"
     },

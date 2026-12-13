@@ -29,10 +29,12 @@ export interface AbbrEntry {
     full: string;
     category?: string;
     description?: string;
+    /** Описания сносок к `full`. Локальные номера [^1], [^2]… */
+    footNotes?: string[];
+    /** Описания сносок к `description`. */
+    descriptionFootNotes?: string[];
     definedInDictionary: boolean;
-    /** Количество страниц, на которых встретилась аббревиатура. */
     rank: number;
-    /** Суммарное число вхождений по всем страницам. */
     totalOccurrences: number;
     pages: AbbrPage[];
 }

@@ -38,13 +38,14 @@ function walkMdFilesGetAbbrs(langDir) {
             full: def.full,
             category: def.category,
             description: def.description,
+            footNotes: def.footNotes,
+            descriptionFootNotes: def.descriptionFootNotes,
             definedInDictionary: true,
             rank: 0,
             totalOccurrences: 0,
             pages: [],
         };
     }
-
 
     Fs_Walk_Directory.walkSync({
         dir: langDir,

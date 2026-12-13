@@ -60,6 +60,7 @@ describe('COMMANDS frozen snapshot (ids)', () => {
         const ids = COMMANDS.map(c => c.id).sort();
         expect(ids).toEqual([
             'diplodoc-helper.abbr.Add',
+            'diplodoc-helper.abbr.footnote.Add',
             'diplodoc-helper.context.Delete',
             'diplodoc-helper.context.Update',
             'diplodoc-helper.copyLink',

@@ -296,6 +296,23 @@ const nls_ts = {
                     refreshNow: 'plugin.abbr.add.info.refreshNow',
                 },
             },
+            addFootnote: {
+                info: {
+                    success: 'plugin.abbr.addFootnote.info.success'
+                },
+                error: {
+                    noEditor: 'plugin.abbr.addFootnote.error.noEditor',
+                    notAbbrFile: 'plugin.abbr.addFootnote.error.notAbbrsFile'
+                },
+                input: {
+                    prompt: 'plugin.abbr.addFootnote.input.prompt',
+                    placeHolder: 'plugin.abbr.addFootnote.input.placeHolder',
+                    error: {
+                        empty: 'plugin.abbr.addFootnote.input.error.empty'
+                    }
+                }
+            },
+
             codeAction: {
                 showFull: 'plugin.abbr.codeAction.showFull',
                 addToDict: 'plugin.abbr.codeAction.addToDict',

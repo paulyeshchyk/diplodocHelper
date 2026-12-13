@@ -265,7 +265,17 @@ export const MENUS: ReadonlyArray<MenuSpec> = [
             },
             {
                 command: 'diplodoc-helper.term.footnote.Add',
-                when: WHEN.EDITOR_LANG_YAML_AND_SELECTION,
+                when: WHEN.EDITOR_LANG_TERMSYAML_AND_SELECTION,
+                group: buildGroup({
+                    prefix: SEPARATOR_ZONE.ZONE_B,
+                    order: GROUP_ORDER.NAVIGATION,
+                    group: GROUP.DIPLODOC_SECTION,
+                    itemOrder: 2,
+                }),
+            },
+            {
+                command: 'diplodoc-helper.abbr.footnote.Add',
+                when: WHEN.EDITOR_LANG_ABBRSYAML_AND_SELECTION,
                 group: buildGroup({
                     prefix: SEPARATOR_ZONE.ZONE_B,
                     order: GROUP_ORDER.NAVIGATION,
