@@ -20,6 +20,10 @@ export interface TermEntry {
     definition: string;
     category?: string;
     description?: string;
+    /** Описания сносок к `definition`. Локальные номера `[^1]`, `[^2]`… */
+    footNotes?: string[];
+    /** Описания сносок к `description`. */
+    descriptionFootNotes?: string[];
     definedInDictionary: boolean;
     rank: number;
     totalOccurrences: number;

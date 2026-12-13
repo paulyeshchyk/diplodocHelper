@@ -1,80 +1,45 @@
 // @ts-nocheck
 const fs = require('fs');
-const path = require('path');
 const yaml = require('js-yaml');
-const { getTermDictionaryPath } = require('./terms.dictionary');
+const { getTermDictionaryPath, sanitizeFootnote } = require('./terms.dictionary');
 const { Sanitizer } = require('../utils/sanitize');
+const {
+    formatEntry,
+    serializeDictionaryFile,
+    extractHeader,
+} = require('../utils/dictionary.serializer');
 
-/**
- * Форматирует одну запись в красивый YAML с блочным текстом `>-`.
- * @param {any} entry
- * @returns {string}
- */
+const CFG = { keyField: 'term', defField: 'definition' };
+
 function formatTermEntry(entry) {
-    let lines = [];
-    const termKey = entry.term ? yaml.dump(entry.term, { lineWidth: -1 }).trim() : '""';
-    lines.push(`- term: ${termKey}`);
-
-    if (entry.definition) {
-        lines.push(`  definition: |-`);
-        const defLines = String(entry.definition).split('\n');
-        defLines.forEach(l => lines.push(`    ${l}`));
-    } else {
-        lines.push(`  definition: ""`);
-    }
-
-    if (entry.category && String(entry.category).trim() !== '') {
-        lines.push(`  category: ${yaml.dump(entry.category, { lineWidth: -1 }).trim()}`);
-    } else {
-        lines.push(`  category:`);
-    }
-
-    if (entry.description && String(entry.description).trim() !== '') {
-        lines.push(`  description: |-`);
-        const descLines = String(entry.description).split('\n');
-        descLines.forEach(l => lines.push(`    ${l}`));
-    } else {
-        lines.push(`  description:`);
-    }
-
-    return lines.join('\n');
+    return formatEntry(entry, CFG);
 }
 
 /**
- * Добавляет термин в словарь, сохраняя сортировку по алфавиту,
- * добавляя пустые строки и алфавитные комментарии.
- * 
  * @param {string} langDir
- * @param {{ term: string, definition: string, category?: string, description?: string }} entry
+ * @param {{ term: string, definition: string, category?: string, description?: string, footNotes?: string[], descriptionFootNotes?: string[] }} entry
  * @param {string} [lang]
- * @returns {boolean} true — добавлено, false — уже было или ошибка
+ * @returns {boolean}
  */
 function appendTermToDictionary(langDir, entry, lang) {
     const dictPath = getTermDictionaryPath(langDir, lang);
     const normalizedTerm = Sanitizer.stripTags(String(entry.term || ''));
     if (!normalizedTerm) return false;
 
-    /** @type {any[]} */
     let entries = [];
     let header = '';
 
-    // 1. Читаем существующий файл
     if (fs.existsSync(dictPath)) {
         const existing = fs.readFileSync(dictPath, 'utf8');
-
-        // Отделяем шапку (комментарии) от массива данных
-        const firstEntryMatch = existing.match(/^-\s+term\s*:/m);
-        if (firstEntryMatch && firstEntryMatch.index > 0) {
-            header = existing.slice(0, firstEntryMatch.index);
-        }
-
+        header = extractHeader(existing, CFG.keyField);
         try {
             const loaded = yaml.load(existing);
             if (Array.isArray(loaded)) {
-                // Проверяем на дубликат
-                const exists = loaded.some(e =>
-                    e && typeof e === 'object' &&
-                    Sanitizer.stripTags(String(e.term || '')) === normalizedTerm
+                const exists = loaded.some(
+                    e =>
+                        e &&
+                        typeof e === 'object' &&
+                        Sanitizer.stripTags(String(e.term || '')) === normalizedTerm
                 );
                 if (exists) return false;
                 entries = loaded;
@@ -85,22 +50,24 @@ function appendTermToDictionary(langDir, entry, lang) {
         }
     }
 
-    // 2. Если шапки нет, создаем дефолтную
     if (!header.trim()) {
         header = [
             '# Словарь терминов.',
             '# Формат:',
             '#   - term: <каноническая форма>',
             '#     definition: |-',
-            '#       Текст определения (можно использовать Markdown-ссылки).',
+            '#       Текст определения (можно использовать Markdown-ссылки и сноски [^N]).',
             '#     category:',
             '#     description: |-',
             '#       Текст описания.',
+            '#     footNotes:',
+            '#       - Описание сноски к definition (только plain text и <a>).',
+            '#     descriptionFootNotes:',
+            '#       - Описание сноски к description (только plain text и <a>).',
             '',
         ].join('\n');
     }
 
-    // 3. Добавляем новую запись
     const newEntry = {
         term: normalizedTerm,
         definition: Sanitizer.sanitizeHtml(String(entry.definition || '').trim()),
@@ -111,37 +78,25 @@ function appendTermToDictionary(langDir, entry, lang) {
     if (entry.description && String(entry.description).trim()) {
         newEntry.description = Sanitizer.sanitizeHtml(String(entry.description).trim());
     }
+    if (Array.isArray(entry.footNotes)) {
+        const cleaned = entry.footNotes.map(s => sanitizeFootnote(String(s))).filter(s => s.length > 0);
+        if (cleaned.length > 0) newEntry.footNotes = cleaned;
+    }
+    if (Array.isArray(entry.descriptionFootNotes)) {
+        const cleaned = entry.descriptionFootNotes
+            .map(s => sanitizeFootnote(String(s)))
+            .filter(s => s.length > 0);
+        if (cleaned.length > 0) newEntry.descriptionFootNotes = cleaned;
+    }
     entries.push(newEntry);
 
-    // 4. Сортируем по полю term
-    entries.sort((a, b) =>
-        String(a.term || '').localeCompare(String(b.term || ''), 'ru', { sensitivity: 'base' })
+    fs.mkdirSync(require('path').dirname(dictPath), { recursive: true });
+    fs.writeFileSync(
+        dictPath,
+        serializeDictionaryFile(entries, header, CFG),
+        'utf8'
     );
-
-    // 5. Собираем итоговый текст с алфавитными комментариями
-    let bodyLines = [];
-    let currentLetter = '';
-
-    for (const item of entries) {
-        const firstLetter = String(item.term || '').charAt(0).toUpperCase();
-
-        // Добавляем алфавитный разделитель, если буква изменилась
-        if (firstLetter && firstLetter !== currentLetter) {
-            currentLetter = firstLetter;
-            bodyLines.push(`# ── ${currentLetter} ──`);
-            bodyLines.push(''); // Пустая строка после заголовка
-        }
-
-        bodyLines.push(formatTermEntry(item));
-        bodyLines.push(''); // Пустая строка между терминами
-    }
-
-    const finalContent = header.trimEnd() + '\n\n' + bodyLines.join('\n').trimEnd() + '\n';
-
-    // 6. Записываем файл
-    fs.mkdirSync(path.dirname(dictPath), { recursive: true });
-    fs.writeFileSync(dictPath, finalContent, 'utf8');
     return true;
 }
 
-module.exports = { appendTermToDictionary };
+module.exports = { appendTermToDictionary, formatTermEntry };

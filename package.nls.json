@@ -283,5 +283,9 @@
   "plugin.section.delete.confirmation.compact_title": "Delete and compact",
   "command.md.section.dragndrop": "command.md.section.dragndrop",
   "command.linter.yaml.fix": "command.linter.yaml.fix",
-  "command.linter.yaml.check": "command.linter.yaml.check"
+  "command.linter.yaml.check": "command.linter.yaml.check",
+  "plugin.term.addFootnote.info.success": "Performed {0} for {1}",
+  "plugin.term.addFootnote.error.noEditor": "plugin.term.addFootnote.error.noEditor",
+  "plugin.term.addFootnote": "plugin.term.addFootnote",
+  "command.term.footnote.add": "command.term.footnote.add"
 }

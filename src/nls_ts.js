@@ -227,6 +227,22 @@ const nls_ts = {
                     refreshNow: 'plugin.term.add.info.refreshNow',
                 },
             },
+            addFootnote: {
+                info: {
+                    success: 'plugin.term.addFootnote.info.success'
+                },
+                error: {
+                    noEditor: 'plugin.term.addFootnote.error.noEditor',
+                    notTermsFile: 'plugin.term.addFootnote.error.notTermsFile'
+                },
+                input: {
+                    prompt: 'plugin.term.addFootnote.input.prompt',
+                    placeHolder: 'plugin.term.addFootnote.input.placeHolder',
+                    error: {
+                        empty: 'plugin.term.addFootnote.input.error.empty'
+                    }
+                }
+            },
             codeAction: {
                 showFull: 'plugin.term.codeAction.showFull',
                 addToDict: 'plugin.term.codeAction.addToDict',

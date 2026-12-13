@@ -122,6 +122,11 @@ const nls_ts = {
     },
     yaml: {
       format: "command.yaml.format"
+    },
+    term: {
+      footnote: {
+        add: "command.term.footnote.add"
+      }
     }
   },
   crossref: {
@@ -636,7 +641,8 @@ const nls_ts = {
         showFull: "plugin.term.codeAction.showFull",
         wrap: "plugin.term.codeAction.wrap",
         wrapWord: "plugin.term.codeAction.wrapWord"
-      }
+      },
+      addFootnote: "plugin.term.addFootnote"
     },
     yaml: {
       format: {

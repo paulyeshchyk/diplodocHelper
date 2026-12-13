@@ -263,6 +263,16 @@ export const MENUS: ReadonlyArray<MenuSpec> = [
                     itemOrder: 1,
                 }),
             },
+            {
+                command: 'diplodoc-helper.term.footnote.Add',
+                when: WHEN.EDITOR_LANG_YAML_AND_SELECTION,
+                group: buildGroup({
+                    prefix: SEPARATOR_ZONE.ZONE_B,
+                    order: GROUP_ORDER.NAVIGATION,
+                    group: GROUP.DIPLODOC_SECTION,
+                    itemOrder: 2,
+                }),
+            },
 
             // ─── zone 'z' : настройки (md-only) ───
             {

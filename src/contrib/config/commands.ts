@@ -275,4 +275,9 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
         titleKey: 'command.linter.sectionIndex.fix',
         handler: lazy(() => require('../../commands/diplodoc-helper.linter.section-index.js').ux_fix_section_index),
     },
+    {
+        id: 'diplodoc-helper.term.footnote.Add',
+        titleKey: 'command.term.footnote.add',
+        handler: lazy(() => require('../../commands/diplodoc-helper.term.AddFootnote.js').ux_term_add_footnote),
+    },
 ];

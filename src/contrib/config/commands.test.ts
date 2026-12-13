@@ -99,6 +99,7 @@ describe('COMMANDS frozen snapshot (ids)', () => {
             'diplodoc-helper.settings',
             'diplodoc-helper.smart.delete',
             'diplodoc-helper.term.Add',
+            'diplodoc-helper.term.footnote.Add',
             'diplodoc-helper.wipeEmptyDirectories',
             'diplodoc-helper.yaml.format',
             'diplodoc-helper.handleTableSize',

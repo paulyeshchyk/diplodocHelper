@@ -4,13 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-const {
-    validateYamlFiles,
-    findLoneCr,
-    dominantEol,
-    normalizeEol,
-    YamlValidationError,
-} = require('./linter.yaml.js');
+import { validateYamlFiles, findLoneCr, dominantEol, normalizeEol, YamlValidationError } from './linter.yaml.js';
 
 const tmpDirs: string[] = [];
 function makeProject(files: Record<string, string | Buffer>): string {
@@ -50,7 +44,7 @@ describe('findLoneCr', () => {
 
 describe('dominantEol / normalizeEol', () => {
     it('LF доминирует', () => {
-        expect(dominantEol('a\nb\r\nc')).toBe('\n');
+        expect(dominantEol('a\nb\nc\r\nd')).toBe('\n');
     });
     it('CRLF доминирует', () => {
         expect(dominantEol('a\r\nb\r\nc')).toBe('\r\n');

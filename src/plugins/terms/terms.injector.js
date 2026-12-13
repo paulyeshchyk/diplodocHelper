@@ -16,19 +16,20 @@ const termOccurrenceId = (s, n) => InlineAnnotation_Make_AnchorId.makeOccurrence
 const escapeHtml = Html_Escape_Text.escape;
 const jsonEscapeHtmlForDiplodoc = Html_Escape_JsonString.escape;
 
+/** Убирает маркеры сносок `[^N]` из текста, который попадёт в tooltip. */
+function stripFootnoteMarkers(text) {
+  return String(text || "").replace(/\[\^\d+\]/g, "");
+}
+
 function isInsideAnchor(html, matchIndex) {
   const before = html.substring(0, matchIndex);
   return before.lastIndexOf("<a ") > before.lastIndexOf("</a>");
 }
 
-/**
- * Извлекает значение data-term из набора атрибутов.
- * @param {string} attrs
- * @param {boolean} [jsonEscaped] — true для JSON-escaped версии (`\"`)
- * @returns {string} пустая строка, если атрибута нет
- */
 function extractDataTerm(attrs, jsonEscaped = false) {
-  const re = jsonEscaped ? /\bdata-term\s*=\s*\\"([^\\"]*)\\"/i : /\bdata-term\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+  const re = jsonEscaped
+    ? /\bdata-term\s*=\s*\\"([^\\"]*)\\"/i
+    : /\bdata-term\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
   const m = attrs.match(re);
   if (!m) return "";
   const raw = m[1] !== undefined ? m[1] : m[2];
@@ -36,13 +37,19 @@ function extractDataTerm(attrs, jsonEscaped = false) {
 }
 
 function renderTooltipHtml(p) {
+  const lang = p.lang || "ru";
+  const ariaLabel = lang === "ru" ? "Определение термина" : "Term definition";
+
+  const def = stripFootnoteMarkers(p.definition);
+  const desc = p.description ? stripFootnoteMarkers(p.description) : "";
+
   let content = renderTemplate("tooltip.title.html", {
     TERM: escapeHtml(p.term),
-    DEFINITION: p.definition,
+    DEFINITION: def,
   });
-  if (p.description) {
+  if (desc) {
     content += renderTemplate("tooltip.description.html", {
-      DESCRIPTION: p.description,
+      DESCRIPTION: desc,
     });
   }
   if (p.linkHref) {
@@ -55,7 +62,7 @@ function renderTooltipHtml(p) {
   return renderTemplate("tooltip.html", {
     ATTRS: p.attrs,
     ID_ATTR: p.idAttr,
-    ARIA_LABEL: escapeHtml(p.definition),
+    ARIA_LABEL: ariaLabel,
     INNER: escapeHtml(p.inner),
     CONTENT: content,
   });
@@ -73,108 +80,113 @@ function injectTermTitlesIntoHtml(html, dictionary, lang) {
   let replaced = 0;
   let unmatched = 0;
   const unmatchedSet = new Set();
-  // Ключ счётчика — канонический термин (data-term или inner).
   const occurrences = new Map();
 
   // ---- Ветка 1: raw HTML ----
-  let result = masked.masked.replace(/<abbr(\b[^>]*\bclass\s*=\s*["'][^"']*\bterm\b[^"']*["'][^>]*)>([^<]+)<\/abbr>/gi, (match, attrs, inner, offset, full) => {
-    const innerText = inner.trim();
-    if (!innerText) return match;
+  let result = masked.masked.replace(
+    /<abbr(\b[^>]*\bclass\s*=\s*["'][^"']*\bterm\b[^"']*["'][^>]*)>([^<]+)<\/abbr>/gi,
+    (match, attrs, inner, offset, full) => {
+      const innerText = inner.trim();
+      if (!innerText) return match;
 
-    const dataTerm = extractDataTerm(attrs, false);
-    const lookupTerm = dataTerm || innerText;
+      const dataTerm = extractDataTerm(attrs, false);
+      const lookupTerm = dataTerm || innerText;
 
-    const hasId = /\bid\s*=/.test(attrs);
-    const def = dictionary.get(lookupTerm);
+      const hasId = /\bid\s*=/.test(attrs);
+      const def = dictionary.get(lookupTerm);
 
-    // inline-override через title=: браузер сам покажет native tooltip
-    if (/\btitle\s*=/.test(attrs)) {
-      if (hasId) return match;
+      if (/\btitle\s*=/.test(attrs)) {
+        if (hasId) return match;
+        const n = (occurrences.get(lookupTerm) || 0) + 1;
+        occurrences.set(lookupTerm, n);
+        return `<abbr${attrs} id="${termOccurrenceId(lookupTerm, n)}">${inner}</abbr>`;
+      }
+
+      if (!def) {
+        unmatched++;
+        unmatchedSet.add(lookupTerm);
+        if (hasId) return match;
+        const n = (occurrences.get(lookupTerm) || 0) + 1;
+        occurrences.set(lookupTerm, n);
+        return `<abbr${attrs} id="${termOccurrenceId(lookupTerm, n)}">${inner}</abbr>`;
+      }
+
+      replaced++;
       const n = (occurrences.get(lookupTerm) || 0) + 1;
       occurrences.set(lookupTerm, n);
-      return `<abbr${attrs} id="${termOccurrenceId(lookupTerm, n)}">${inner}</abbr>`;
-    }
 
-    if (!def) {
-      unmatched++;
-      unmatchedSet.add(lookupTerm);
-      if (hasId) return match;
+      const occId = termOccurrenceId(lookupTerm, n);
+      const idAttr = hasId ? "" : ` id="${occId}"`;
+      const anchor = termAnchorId(lookupTerm);
+      const href = `${outputUrl}#${anchor}`;
+      const skipLink = isInsideAnchor(full, offset);
+
+      return renderTooltipHtml({
+        term: lookupTerm,
+        lang,
+        definition: def.definition,
+        description: def.description,
+        attrs,
+        idAttr,
+        inner: innerText,
+        linkHref: skipLink ? undefined : href,
+        linkText,
+      });
+    }
+  );
+
+  // ---- Ветка 2: JSON-escaped HTML ----
+  result = result.replace(
+    /&lt;abbr(\b[^&]*?\bclass=\\"[^\\"]*\bterm\b[^\\"]*\\"[^&]*?)&gt;([^&]+)&lt;\/abbr&gt;/gi,
+    (match, attrs, inner) => {
+      const innerText = inner.trim();
+      if (!innerText) return match;
+
+      const dataTerm = extractDataTerm(attrs, true);
+      const lookupTerm = dataTerm || innerText;
+
+      const hasId = /\bid\s*=/.test(attrs);
+      const def = dictionary.get(lookupTerm);
+
+      if (/\btitle\s*=/.test(attrs)) {
+        if (hasId) return match;
+        const n = (occurrences.get(lookupTerm) || 0) + 1;
+        occurrences.set(lookupTerm, n);
+        return `&lt;abbr${attrs} id=\\"${termOccurrenceId(lookupTerm, n)}\\"&gt;${inner}&lt;/abbr&gt;`;
+      }
+
+      if (!def) {
+        unmatched++;
+        unmatchedSet.add(lookupTerm);
+        if (hasId) return match;
+        const n = (occurrences.get(lookupTerm) || 0) + 1;
+        occurrences.set(lookupTerm, n);
+        return `&lt;abbr${attrs} id=\\"${termOccurrenceId(lookupTerm, n)}\\"&gt;${inner}&lt;/abbr&gt;`;
+      }
+
+      replaced++;
       const n = (occurrences.get(lookupTerm) || 0) + 1;
       occurrences.set(lookupTerm, n);
-      return `<abbr${attrs} id="${termOccurrenceId(lookupTerm, n)}">${inner}</abbr>`;
+
+      const occId = termOccurrenceId(lookupTerm, n);
+      const idAttr = hasId ? "" : ` id="${occId}"`;
+      const anchor = termAnchorId(lookupTerm);
+      const href = `${outputUrl}#${anchor}`;
+      const rawAttrs = attrs.replace(/\\"/g, '"');
+
+      return renderTooltipForJson({
+        term: lookupTerm,
+        lang,
+        definition: def.definition,
+        description: def.description,
+        attrs: rawAttrs,
+        idAttr,
+        inner: innerText,
+        linkHref: href,
+        linkText,
+      });
     }
-
-    replaced++;
-    const n = (occurrences.get(lookupTerm) || 0) + 1;
-    occurrences.set(lookupTerm, n);
-
-    const occId = termOccurrenceId(lookupTerm, n);
-    const idAttr = hasId ? "" : ` id="${occId}"`;
-    const anchor = termAnchorId(lookupTerm);
-    const href = `${outputUrl}#${anchor}`;
-    const skipLink = isInsideAnchor(full, offset);
-
-    return renderTooltipHtml({
-      term: lookupTerm, // канонический термин — в tooltip title и в href
-      definition: def.definition,
-      description: def.description,
-      attrs, // сохраняем class, data-term, id — как есть
-      idAttr,
-      inner: innerText, // видимый текст не меняем
-      linkHref: skipLink ? undefined : href,
-      linkText,
-    });
-  });
-
-  // ---- Ветка 2: JSON-escaped HTML (&lt;abbr class=\"term\"&gt;…) ----
-  result = result.replace(/&lt;abbr(\b[^&]*?\bclass=\\"[^\\"]*\bterm\b[^\\"]*\\"[^&]*?)&gt;([^&]+)&lt;\/abbr&gt;/gi, (match, attrs, inner) => {
-    const innerText = inner.trim();
-    if (!innerText) return match;
-
-    const dataTerm = extractDataTerm(attrs, true);
-    const lookupTerm = dataTerm || innerText;
-
-    const hasId = /\bid\s*=/.test(attrs);
-    const def = dictionary.get(lookupTerm);
-
-    if (/\btitle\s*=/.test(attrs)) {
-      if (hasId) return match;
-      const n = (occurrences.get(lookupTerm) || 0) + 1;
-      occurrences.set(lookupTerm, n);
-      return `&lt;abbr${attrs} id=\\"${termOccurrenceId(lookupTerm, n)}\\"&gt;${inner}&lt;/abbr&gt;`;
-    }
-
-    if (!def) {
-      unmatched++;
-      unmatchedSet.add(lookupTerm);
-      if (hasId) return match;
-      const n = (occurrences.get(lookupTerm) || 0) + 1;
-      occurrences.set(lookupTerm, n);
-      return `&lt;abbr${attrs} id=\\"${termOccurrenceId(lookupTerm, n)}\\"&gt;${inner}&lt;/abbr&gt;`;
-    }
-
-    replaced++;
-    const n = (occurrences.get(lookupTerm) || 0) + 1;
-    occurrences.set(lookupTerm, n);
-
-    const occId = termOccurrenceId(lookupTerm, n);
-    const idAttr = hasId ? "" : ` id="${occId}"`;
-    const anchor = termAnchorId(lookupTerm);
-    const href = `${outputUrl}#${anchor}`;
-
-    const rawAttrs = attrs.replace(/\\"/g, '"');
-
-    return renderTooltipForJson({
-      term: lookupTerm,
-      definition: def.definition,
-      description: def.description,
-      attrs: rawAttrs,
-      idAttr,
-      inner: innerText,
-      linkHref: href,
-      linkText,
-    });
-  });
+  );
 
   return { html: masked.unmask(result), replaced, unmatched, unmatchedSet };
 }
@@ -209,10 +221,7 @@ function runGeneration({ buildDir, docsRoot }) {
     if (!fs.existsSync(langBuildDir) || !fs.existsSync(langDocsDir)) continue;
 
     const dict = loadTermDictionary(langDocsDir, lang);
-    if (dict.size === 0) {
-      // console.log(`[termTitles] ${lang}: словарь пуст — пропуск.`);
-      continue;
-    }
+    if (dict.size === 0) continue;
 
     try {
       const htmlFiles = [];
@@ -252,11 +261,12 @@ function runGeneration({ buildDir, docsRoot }) {
       }
 
       if (totalUnmatched > 0) {
-        console.warn(`[termTitles] ${lang}: ${totalUnmatched} <abbr class="term"> без определений ` + `в словаре. Не найдены: ${Array.from(allUnmatched).join(", ")}`);
+        console.warn(
+          `[termTitles] ${lang}: ${totalUnmatched} <abbr class="term"> без определений ` +
+          `в словаре. Не найдены: ${Array.from(allUnmatched).join(", ")}`
+        );
       }
-      const unmatchedNote = totalUnmatched > 0 ? `; ${totalUnmatched} без определений` : "";
 
-      // console.log(`[termTitles] ${lang}: ${totalReplaced} <abbr class="term"> обогащено в ${filesChanged} файлах${unmatchedNote}`);
       results.success.push(lang);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -274,4 +284,5 @@ module.exports = {
   injectTermsClientScript,
   extractDataTerm,
   renderTooltipHtml,
+  stripFootnoteMarkers,
 };

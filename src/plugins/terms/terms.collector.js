@@ -36,6 +36,8 @@ function walkMdFilesGetTerms(langDir) {
             definition: def.definition,
             category: def.category,
             description: def.description,
+            footNotes: def.footNotes,
+            descriptionFootNotes: def.descriptionFootNotes,
             definedInDictionary: true,
             rank: 0,
             totalOccurrences: 0,
@@ -59,8 +61,8 @@ function walkMdFilesGetTerms(langDir) {
                 for (const [term, count] of result.occurrences) {
                     if (!termMap[term]) {
                         termMap[term] = {
-                            abbr: term,
-                            full: '',
+                            term: term,
+                            definition: '',
                             category: undefined,
                             description: undefined,
                             definedInDictionary: false,
@@ -83,7 +85,6 @@ function walkMdFilesGetTerms(langDir) {
             }
         },
     });
-
 
     for (const termId of Object.keys(termMap)) {
         termMap[termId].pages.sort((a, b) => b.occurrences - a.occurrences);

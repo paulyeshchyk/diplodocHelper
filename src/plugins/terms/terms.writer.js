@@ -4,14 +4,7 @@ const path = require('path');
 const { termAnchorId, termOccurrenceId, escapeHtml } = require('./terms.model.js');
 const { renderTemplate } = require('./terms.template.js');
 
-/**
- * Локализация текстовых констант для терминов.
- */
 class TermsLocalization {
-    /**
-     * @param {string} lang
-     * @param {{ usageCutTitle?: { ru?: string, en?: string } }} [options]
-     */
     static getLabels(lang, options = {}) {
         const isRu = lang === 'ru';
         const cutTitle =
@@ -30,11 +23,6 @@ class TermsLocalization {
         };
     }
 
-    /**
-     * @param {boolean} isRu
-     * @param {Array<{ term: string }>} undefinedTerms
-     * @returns {string}
-     */
     static formatUndefinedBanner(isRu, undefinedTerms) {
         const list = undefinedTerms.map(a => a.term).join(', ');
         return isRu
@@ -63,7 +51,6 @@ class TermOccurrenceBuilder {
                 renderTemplate('occ.line.md', {
                     TITLE: page.title,
                     URL: `../../${page.href}`,
-                    // Перенос на новую строку с отступом под ссылкой на документ
                     LINKS: `\n  Вхождения: ${linksHtml}`,
                 })
             );
@@ -166,10 +153,7 @@ class TermMarkdownRenderer {
      * @returns {string[]}
      */
     static renderUnusedBlock(unusedText) {
-        return [
-            renderTemplate('unused.md', { TEXT: unusedText }),
-            '',
-        ];
+        return [renderTemplate('unused.md', { TEXT: unusedText }), ''];
     }
 
     /**
@@ -186,11 +170,61 @@ class TermMarkdownRenderer {
             '',
         ];
     }
+
+    /**
+     * @param {number} n
+     * @param {string} content
+     * @returns {string[]}
+     */
+    static renderFootnoteDef(n, content) {
+        const parts = String(content).split('\n');
+        if (parts.length === 1) {
+            return [renderTemplate('footnote.md', { N: String(n), TEXT: parts[0] })];
+        }
+        const [first, ...rest] = parts;
+        const result = [renderTemplate('footnote.md', { N: String(n), TEXT: first })];
+        for (const l of rest) {
+            result.push('    ' + l);
+        }
+        return result;
+    }
 }
 
 /**
- * Запись сгенерированных файлов индекса терминов и оглавления на диск.
+ * Локальные `[^1]`, `[^2]` внутри одного термина → сквозные по index.md.
+ * Первый термин: [^1], [^2]; второй: [^3]; и т.д. Это гарантирует,
+ * что markdown-it-footnote не смешает одинаковые метки из разных терминов.
+ *
+ * @param {string} text
+ * @param {string[] | undefined} footNotes
+ * @param {number} localStart
+ * @returns {{ text: string, emitted: { n: number, content: string }[], nextCounter: number }}
  */
+function applyLocalFootnotes(text, footNotes, localStart) {
+    if (!footNotes || footNotes.length === 0) {
+        return { text, emitted: [], nextCounter: localStart };
+    }
+    const localToFile = new Map();
+    const emitted = [];
+    let counter = localStart;
+    const newText = String(text).replace(/\[\^(\d+)\]/g, (match, n) => {
+        const localN = parseInt(n, 10);
+        if (localToFile.has(localN)) {
+            return `[^${localToFile.get(localN)}]`;
+        }
+        const content = footNotes[localN - 1];
+        if (content === undefined) {
+            // «Висячая» ссылка: описания нет — оставляем как есть (для диагностики).
+            return match;
+        }
+        const fileN = counter++;
+        localToFile.set(localN, fileN);
+        emitted.push({ n: fileN, content });
+        return `[^${fileN}]`;
+    });
+    return { text: newText, emitted, nextCounter: counter };
+}
+
 class TermsFileStorage {
     /**
      * @param {string} outputDir
@@ -200,8 +234,16 @@ class TermsFileStorage {
     static writeAll(outputDir, title, lines) {
         const indexContent = lines.join('\n').trim() + '\n';
         fs.writeFileSync(path.join(outputDir, 'index.md'), indexContent, 'utf8');
-        fs.writeFileSync(path.join(outputDir, 'toc.yaml'), `title: ${title}\nhref: index.md\n`, 'utf8');
-        fs.writeFileSync(path.join(outputDir, 'index.yaml'), `title: ${title}\nhref: index.html\n`, 'utf8');
+        fs.writeFileSync(
+            path.join(outputDir, 'toc.yaml'),
+            `title: ${title}\nhref: index.md\n`,
+            'utf8'
+        );
+        fs.writeFileSync(
+            path.join(outputDir, 'index.yaml'),
+            `title: ${title}\nhref: index.html\n`,
+            'utf8'
+        );
     }
 }
 
@@ -234,11 +276,18 @@ class TermsIndexWriter {
         lines.push(...TermMarkdownRenderer.renderHeader(this.labels.title));
 
         if (this.showWarnings) {
-            const bannerLines = this.buildUndefinedBannerLines(sortedEntries);
-            lines.push(...bannerLines);
+            lines.push(...this.buildUndefinedBannerLines(sortedEntries));
         }
 
-        lines.push(...this.buildEntriesLines(sortedEntries));
+        const { entriesLines, footnoteDefs } = this.buildEntriesLinesAndFootnotes(sortedEntries);
+        lines.push(...entriesLines);
+
+        if (footnoteDefs.length > 0) {
+            lines.push('');
+            for (const f of footnoteDefs) {
+                lines.push(...TermMarkdownRenderer.renderFootnoteDef(f.n, f.content));
+            }
+        }
 
         TermsFileStorage.writeAll(this.outputDir, this.labels.title, lines);
     }
@@ -247,19 +296,15 @@ class TermsIndexWriter {
      * @returns {object[]}
      */
     getSortedEntries() {
-        return Object.values(this.termMap).sort((a, b) =>
-            this.localeCompare(a, b)
-        );
+        return Object.values(this.termMap).sort((a, b) => this.localeCompare(a, b));
     }
 
     localeCompare(a, b) {
         try {
-            const res = a.term.localeCompare(b.term, this.lang, { sensitivity: 'base' });
-            return res;
+            return a.term.localeCompare(b.term, this.lang, { sensitivity: 'base' });
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
             console.error(`❌ [terms] Ошибка обработки`, msg);
-
             return 0;
         }
     }
@@ -271,7 +316,6 @@ class TermsIndexWriter {
     buildUndefinedBannerLines(sortedEntries) {
         const undefinedTerms = sortedEntries.filter(a => !a.definedInDictionary);
         if (undefinedTerms.length === 0) return [];
-
         return [
             TermsLocalization.formatUndefinedBanner(this.labels.isRu, undefinedTerms),
             '',
@@ -280,26 +324,40 @@ class TermsIndexWriter {
 
     /**
      * @param {object[]} sortedEntries
-     * @returns {string[]}
+     * @returns {{ entriesLines: string[], footnoteDefs: { n: number, content: string }[] }}
      */
-    buildEntriesLines(sortedEntries) {
-        const lines = [];
+    buildEntriesLinesAndFootnotes(sortedEntries) {
+        const entriesLines = [];
+        const footnoteDefs = [];
         let currentLetter = '';
+        let footnoteCounter = 1;
 
         for (const entry of sortedEntries) {
-            if (!entry.term)
-                continue;
+            if (!entry.term) continue;
             try {
                 const letter = entry.term.charAt(0).toUpperCase();
 
                 if (letter !== currentLetter) {
-                    const needsBlank = lines.length > 0 && lines[lines.length - 1] !== '';
-                    lines.push(...TermMarkdownRenderer.renderLetterHeading(letter, needsBlank));
+                    const needsBlank =
+                        entriesLines.length > 0 && entriesLines[entriesLines.length - 1] !== '';
+                    entriesLines.push(
+                        ...TermMarkdownRenderer.renderLetterHeading(letter, needsBlank)
+                    );
                     currentLetter = letter;
                 }
 
-                lines.push(
-                    ...TermMarkdownRenderer.renderEntryDefinition(entry, {
+                const transformed = applyLocalFootnotes(
+                    entry.definition,
+                    entry.footNotes,
+                    footnoteCounter
+                );
+                footnoteCounter = transformed.nextCounter;
+                footnoteDefs.push(...transformed.emitted);
+
+                const entryForRender = { ...entry, definition: transformed.text };
+
+                entriesLines.push(
+                    ...TermMarkdownRenderer.renderEntryDefinition(entryForRender, {
                         showWarnings: this.showWarnings,
                         noDictWarning: this.labels.noDictWarning,
                     })
@@ -307,19 +365,39 @@ class TermsIndexWriter {
 
                 if (entry.rank === 0) {
                     if (this.showUnused) {
-                        lines.push(...TermMarkdownRenderer.renderUnusedBlock(this.labels.unusedText));
+                        entriesLines.push(
+                            ...TermMarkdownRenderer.renderUnusedBlock(this.labels.unusedText)
+                        );
                     }
                     continue;
                 }
 
-                const occurrenceLines = TermOccurrenceBuilder.buildLines(entry.term, entry.pages, this.lang);
-                lines.push(...TermMarkdownRenderer.renderOccurrencesCut(this.labels.cutTitle, occurrenceLines));
+                const occurrenceLines = TermOccurrenceBuilder.buildLines(
+                    entry.term,
+                    entry.pages,
+                    this.lang
+                );
+                entriesLines.push(
+                    ...TermMarkdownRenderer.renderOccurrencesCut(
+                        this.labels.cutTitle,
+                        occurrenceLines
+                    )
+                );
             } catch (e) {
                 continue;
             }
         }
 
-        return lines;
+        return { entriesLines, footnoteDefs };
+    }
+
+    /**
+     * Backward-compat: только строки без footnote-определений.
+     * @param {object[]} sortedEntries
+     * @returns {string[]}
+     */
+    buildEntriesLines(sortedEntries) {
+        return this.buildEntriesLinesAndFootnotes(sortedEntries).entriesLines;
     }
 }
 
@@ -343,4 +421,5 @@ module.exports = {
     TermOccurrenceBuilder,
     TermMarkdownRenderer,
     TermsFileStorage,
+    applyLocalFootnotes,
 };

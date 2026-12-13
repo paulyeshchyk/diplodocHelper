@@ -2,7 +2,7 @@
     "name": "diplodochelper",
     "displayName": "%displayName%",
     "description": "%description%",
-    "version": "2.5.5",
+    "version": "2.5.7",
     "repository": {
         "url": "https://github.com/paulyeshchyk/diplodocHelper"
     },
@@ -308,6 +308,10 @@
             {
                 "command": "diplodoc-helper.fix.sectionIndex",
                 "title": "%command.linter.sectionIndex.fix%"
+            },
+            {
+                "command": "diplodoc-helper.term.footnote.Add",
+                "title": "%command.term.footnote.add%"
             }
         ],
         "submenus": [],
