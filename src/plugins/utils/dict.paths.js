@@ -95,7 +95,7 @@ function getSubdir(cfg, pluginDir, lang) {
  * @param {import("./dict.config.js").DictConfig} cfg
  * @param {string} pluginDir
  * @param {string} langDir
- * @param {any} lang
+ * @param {string | undefined} [lang]
  */
 function getOutputDir(cfg, pluginDir, langDir, lang) {
   return path.join(langDir, getSubdir(cfg, pluginDir, lang || inferLang(langDir)));

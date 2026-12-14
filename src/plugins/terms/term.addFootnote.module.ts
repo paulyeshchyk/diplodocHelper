@@ -12,7 +12,7 @@ export const termAddFootnoteModule: ModuleDef = {
     name: 'term.addFootnote',
     description: 'Добавить сноску к термину в terms.yaml (UX / CLI)',
     phase: 'pre',
-    defaultOrder: 953,
+    defaultOrder: 952,
     args: [],
     async load() {
         const runImpl = await loadRunImpl();

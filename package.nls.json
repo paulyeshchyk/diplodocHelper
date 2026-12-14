@@ -297,5 +297,6 @@
   "plugin.term.addFootnote.input.prompt": "Введите текст сноски",
   "plugin.term.addFootnote.input.error.empty": "Текст сноски не может быть пустым",
   "plugin.term.addFootnote.error.notTermsFile": "Не является файлом терминов",
-  "plugin.term.addFootnote.input.placeHolder": "Напр.: см. раздел «Установка»"
+  "plugin.term.addFootnote.input.placeHolder": "Напр.: см. раздел «Установка»",
+  "command.md.gost.footnote.add": "command.md.gost.footnote.add"
 }

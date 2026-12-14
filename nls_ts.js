@@ -83,7 +83,10 @@ const nls_ts = {
       format: "command.md.format",
       gost: {
         add: "command.md.gost.add",
-        addOrInsert: "command.md.gost.addOrInsert"
+        addOrInsert: "command.md.gost.addOrInsert",
+        footnote: {
+          add: "command.md.gost.footnote.add"
+        }
       },
       handleTableSize: "command.md.handleTableSize",
       helptag: {
@@ -663,7 +666,22 @@ const nls_ts = {
         wrap: "plugin.term.codeAction.wrap",
         wrapWord: "plugin.term.codeAction.wrapWord"
       },
-      addFootnote: "plugin.term.addFootnote"
+      addFootnote: {
+        info: {
+          success: "plugin.term.addFootnote.info.success"
+        },
+        error: {
+          noEditor: "plugin.term.addFootnote.error.noEditor",
+          notTermsFile: "plugin.term.addFootnote.error.notTermsFile"
+        },
+        input: {
+          prompt: "plugin.term.addFootnote.input.prompt",
+          error: {
+            empty: "plugin.term.addFootnote.input.error.empty"
+          },
+          placeHolder: "plugin.term.addFootnote.input.placeHolder"
+        }
+      }
     },
     yaml: {
       format: {

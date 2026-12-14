@@ -4,13 +4,14 @@ const path = require('path');
 const yaml = require('js-yaml');
 const { getGostDictionaryPath } = require('./gosts.dictionary');
 const { Sanitizer } = require('../utils/sanitize');
+const { pushStringArray } = require('../utils/dictionary.serializer');
+
 
 function formatGostEntry(entry) {
     const lines = [];
     const codeKey = yaml.dump(entry.code, { lineWidth: -1 }).trim();
     lines.push(`- code: ${codeKey}`);
 
-    // Добавляем type
     const typeKey = entry.type ? yaml.dump(entry.type, { lineWidth: -1 }).trim() : '"Прочее"';
     lines.push(`  type: ${typeKey}`);
 
@@ -39,6 +40,10 @@ function formatGostEntry(entry) {
     } else {
         lines.push(`  description:`);
     }
+
+    // ⬇️ новое: сноски в code/description
+    pushStringArray(lines, 'codeFootNotes', entry.codeFootNotes, '  ');
+    pushStringArray(lines, 'descriptionFootNotes', entry.descriptionFootNotes, '  ');
 
     return lines.join('\n');
 }
@@ -130,4 +135,4 @@ function appendGostToDictionary(langDir, entry, lang) {
     return true;
 }
 
-module.exports = { appendGostToDictionary };
+module.exports = { appendGostToDictionary, formatGostEntry };

@@ -314,6 +314,10 @@
                 "title": "%command.term.footnote.add%"
             },
             {
+                "command": "diplodoc-helper.gost.footnote.Add",
+                "title": "%command.md.gost.footnote.add%"
+            },
+            {
                 "command": "diplodoc-helper.abbr.footnote.Add",
                 "title": "%command.abbr.footnote.add%"
             }

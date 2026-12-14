@@ -1,69 +1,75 @@
 // @ts-nocheck
-// src/commands/diplodoc-helper.term.AddFootnote.js
 'use strict';
 const vscode = require('vscode');
-const { nls_ts, translate } = require('../nls_ts.js');
-const { run: termAddFootnoteRun } = require('../plugins/terms/term.addFootnote.js');
+const path = require('path');
+const { termAddFootnoteModule } = require('../plugins/terms/term.addFootnote.module.ts');
+const { getLanguageRoot } = require('../plugins/utils/path.directory.js');
+const { getTermDictionaryPath } = require('../plugins/terms/terms.dictionary.js');
 
-async function ux_term_add_footnote() {
+async function ux_term_add_footnote(uri) {
     const editor = vscode.window.activeTextEditor;
     if (!editor) {
-        vscode.window.showErrorMessage(translate(nls_ts.plugin.term.addFootnote.error.noEditor));
+        vscode.window.showErrorMessage('Откройте файл terms.yaml.');
         return;
     }
     const filePath = editor.document.uri.fsPath;
-    if (!filePath.endsWith('terms.yaml')) {
-        vscode.window.showErrorMessage(
-            translate(nls_ts.plugin.term.addFootnote.error.notTermsFile)
+    const langDir = getLanguageRoot(filePath);
+    if (!langDir) {
+        vscode.window.showErrorMessage('Не удалось определить корень языка.');
+        return;
+    }
+    const dictPath = getTermDictionaryPath(langDir);
+    if (path.resolve(filePath) !== path.resolve(dictPath)) {
+        const ok = await vscode.window.showWarningMessage(
+            `Активный файл не является словарём терминов. Открыть его?`,
+            'Открыть', 'Отмена',
         );
+        if (ok !== 'Открыть') return;
+        const doc = await vscode.workspace.openTextDocument(dictPath);
+        await vscode.window.showTextDocument(doc);
         return;
     }
 
-    const selection = editor.selection;
-    const cursorOffset = editor.document.offsetAt(selection.active);
-
     const footnoteContent = await vscode.window.showInputBox({
-        prompt: translate(nls_ts.plugin.term.addFootnote.input.prompt),
-        placeHolder: translate(nls_ts.plugin.term.addFootnote.input.placeHolder),
-        validateInput: v =>
-            !v || v.trim().length === 0
-                ? translate(nls_ts.plugin.term.addFootnote.input.error.empty)
-                : null,
+        prompt: 'Текст сноски (plain text, разрешён <a>)',
+        ignoreFocusOut: true,
     });
-    if (footnoteContent === undefined) return;
+    if (!footnoteContent) return;
 
+    const cursorOffset = editor.document.offsetAt(editor.selection.active);
     try {
-        const document = editor.document;
-        const fileText = document.getText();
-
-        const result = await termAddFootnoteRun({
+        const impl = await termAddFootnoteModule.load();
+        const result = await impl.run({
             filePath,
-            fileText,
             cursorOffset,
-            footnoteContent: footnoteContent.trim(),
-            applyEdits: async (/** @type {any} */ edits) =>
-                editor.edit(editBuilder => {
-                    for (const e of edits) {
-                        const start = document.positionAt(e.index);
-                        const end = document.positionAt(e.index + e.length);
-                        editBuilder.replace(new vscode.Range(start, end), e.replacement);
-                    }
-                }),
-            saveDocument: async () => document.save(),
+            footnoteContent,
+            fieldName: 'definition',
+            uiMode: 'vscode',
+            applyEdits: async (edits) => {
+                const e = new vscode.WorkspaceEdit();
+                const uri = editor.document.uri;
+                for (const ed of edits) {
+                    e.replace(
+                        uri,
+                        new vscode.Range(
+                            editor.document.positionAt(ed.index),
+                            editor.document.positionAt(ed.index + ed.length),
+                        ),
+                        ed.replacement,
+                    );
+                }
+                return vscode.workspace.applyEdit(e);
+            },
+            saveDocument: async () => editor.document.save(),
         });
-
-        if (result && result.action === 'added') {
+        if (result?.action === 'added') {
             vscode.window.showInformationMessage(
-                translate(
-                    nls_ts.plugin.term.addFootnote.info.success,
-                    result.newNumber,
-                    result.termKey
-                )
+                `Добавлена сноска [^${result.newNumber}] к "${result.termKey}".`,
             );
         }
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        vscode.window.showErrorMessage(msg);
+        vscode.window.showErrorMessage(`Ошибка: ${msg}`);
     }
 }
 

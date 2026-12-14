@@ -69,6 +69,7 @@ describe('COMMANDS frozen snapshot (ids)', () => {
             'diplodoc-helper.duplicateContent',
             'diplodoc-helper.file.delete',
             'diplodoc-helper.footnote.add',
+            'diplodoc-helper.gost.footnote.Add',
             'diplodoc-helper.generateAbbrs',
             'diplodoc-helper.generateBreadcrumbs',
             'diplodoc-helper.generateContextmap',

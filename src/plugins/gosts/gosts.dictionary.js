@@ -10,7 +10,7 @@ const DICT_FILENAME = 'gosts.yaml';
 
 /**
  * @param {string} langDir
- * @param {string} lang
+ * @param {string | undefined} [lang]
  */
 function getGostDictionaryPath(langDir, lang) {
     return path.join(getGostOutputDir(langDir, lang), DICT_FILENAME);
