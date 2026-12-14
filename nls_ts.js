@@ -270,6 +270,22 @@ const nls_ts = {
         showFull: "plugin.abbr.codeAction.showFull",
         wrap: "plugin.abbr.codeAction.wrap",
         wrapWord: "plugin.abbr.codeAction.wrapWord"
+      },
+      addFootnote: {
+        input: {
+          placeHolder: "plugin.abbr.addFootnote.input.placeHolder",
+          prompt: "plugin.abbr.addFootnote.input.prompt",
+          error: {
+            empty: "plugin.abbr.addFootnote.input.error.empty"
+          }
+        },
+        info: {
+          success: "plugin.abbr.addFootnote.info.success"
+        },
+        error: {
+          notAbbrFile: "plugin.abbr.addFootnote.error.notAbbrFile",
+          noEditor: "plugin.abbr.addFootnote.error.noEditor"
+        }
       }
     },
     breadcrumb: {
