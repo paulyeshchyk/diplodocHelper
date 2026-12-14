@@ -13,12 +13,20 @@ stages:
 
     # --- cleanBuild
     - module: cleanBuild
+      enabled: true
 
+    # --- linter.yaml
+    - module: linter.yaml
+      enabled: true
+      options:
+        rootDir: ./docs
     # --- collectCatalog
     - module: collectCatalog
+      enabled: true
 
     # --- buildPageLegend
     - module: buildPageLegend
+      enabled: true
       options:
         rewrite: true
         withInclude: true
@@ -26,17 +34,20 @@ stages:
 
     # --- renderModules
     - module: renderModules
+      enabled: true
       options: 
         rewrite: true
         withInclude: true
 
     # --- emitModulesTable
     - module: emitModulesTable
+      enabled: true
       options: 
         anchor: naznachenie
     
     # --- emitFeatureMap
     - module: emitFeatureMap
+      enabled: true
       options: 
         out: ./docs/ru/Модули/FM/feature-map.md
         docsDir: ./docs
@@ -45,27 +56,34 @@ stages:
     
     # --- reindexFigures
     - module: reindexFigures
+      enabled: true
 
     # --- reindexFootnotes
     - module: reindexFootnotes
+      enabled: true
 
     # --- helpMap
-    - module: helpMap
-
-    # --- periodicStat
-    - module: periodicStat
+    - module: helpMap      
+      enabled: true
 
     # --- contexts
     - module: contexts
+      enabled: true
 
     # --- helptags
     - module: helptags
+      enabled: true
 
+    # --- periodicStat
+    - module: periodicStat
+      enabled: true
     # --- abbrs
     - module: abbrs
+      enabled: true
 
     # --- terms
     - module: terms
+      enabled: true
 
     # --- gosts
     - module: gosts
@@ -73,15 +91,18 @@ stages:
 
     # --- createFigureContent
     - module: createFigureContent
+      enabled: true
 
     # === opt-in: дорожная карта ===
     - module: roadMap
+      enabled: true
       options:
         dataPath: ./plugins/roadMap/roadmap-data.json
         engine: mermaid
 
     # === opt-in: known-issues complete ===
     - module: jsonToMdTable
+      enabled: true
       options:
         jsonPath: ./docs/ru/Модули/Известныепроблемы/known-issues-summary.json
         outputDir: ./docs/_generated/ru
@@ -89,6 +110,7 @@ stages:
 
     # === opt-in: known-issues groupBy: module ===
     - module: jsonToMdTable
+      enabled: true
       options:
         jsonPath: ./docs/ru/Модули/Известныепроблемы/known-issues-summary.json
         outputDir: ./docs/_generated/ru
@@ -97,6 +119,7 @@ stages:
 
     # === opt-in: known-issues groupBy: severity ===
     - module: jsonToMdTable
+      enabled: true
       options:
         jsonPath: ./docs/ru/Модули/Известныепроблемы/known-issues-summary.json
         outputDir: ./docs/_generated/ru
@@ -105,6 +128,7 @@ stages:
 
     # === opt-in: known-issues groupBy: type ===
     - module: jsonToMdTable
+      enabled: true
       options:
         jsonPath: ./docs/ru/Модули/Известныепроблемы/known-issues-summary.json
         outputDir: ./docs/_generated/ru
@@ -113,6 +137,7 @@ stages:
 
     # === opt-in: registry matrix; family-capability ===
     - module: jsonToMdTable
+      enabled: true
       options:
         jsonPath: ./docs/_generated/modules-table.ru.json
         outputDir: ./docs/ru
@@ -126,6 +151,7 @@ stages:
 
     # === opt-in: registry matrix; family-layer ===
     - module: jsonToMdTable
+      enabled: true
       options:
         jsonPath: ./docs/_generated/modules-table.ru.json
         outputDir: ./docs/ru
@@ -139,6 +165,7 @@ stages:
 
     # === opt-in: registry matrix; family: layer-capability ===
     - module: jsonToMdTable
+      enabled: true
       options:
         jsonPath: ./docs/_generated/modules-table.ru.json
         outputDir: ./docs/ru
@@ -152,6 +179,7 @@ stages:
 
     # === opt-in: registry simple ===
     - module: jsonToMdTable
+      enabled: true
       options:
         jsonPath: ./docs/_generated/modules-table.ru.json
         outputDir: ./docs/ru
@@ -166,22 +194,40 @@ stages:
 
   post:
     - module: miniTocLevels
+      enabled: true
     - module: featureMapInject
+      enabled: true
     - module: footnoteAnchors
+      enabled: true
     - module: abbrTitles
+      enabled: true
     - module: termTitles
+      enabled: true
     - module: footnoteNumbering
+      enabled: true
     - module: footnoteList
+      enabled: true
       options:
         targetHtml: ./build/ru/Дополнительнаяинформация/Переченьсносок/index.html
     - module: gostsInject
+      enabled: true
     - module: copyMdeditFixes
+      enabled: true
     - module: breadcrumb
+      enabled: true
     - module: contexttags
+      enabled: true
     - module: comments
+      enabled: true
     - module: ganttFixScroll
+      enabled: true
     - module: periodicTable
+      enabled: true
     - module: periodicTableHelpTag
+      enabled: true
     - module: periodicTableContext
+      enabled: true
     - module: tocCleanMode
+      enabled: true
     - module: cleanupServiceFiles
+      enabled: true
