@@ -1,6 +1,8 @@
 // src/providers/link.collapse.decorator.js
 const vscode = require('vscode');
 
+const decoratableLanguages = ['markdown', 'yaml'];
+
 class LinkCollapseDecorator {
   constructor() {
     this.hideDecorationType = vscode.window.createTextEditorDecorationType({
@@ -184,7 +186,7 @@ class LinkCollapseDecorator {
    * @param {vscode.TextEditor | undefined} editor
    */
   updateDecorations(editor) {
-    if (!editor || editor.document.languageId !== 'markdown') {
+    if (!editor || !(decoratableLanguages.includes(editor.document.languageId))) {
       return;
     }
 

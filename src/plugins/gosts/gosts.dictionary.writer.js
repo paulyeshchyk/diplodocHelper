@@ -114,7 +114,8 @@ function appendGostToDictionary(langDir, entry, lang) {
     for (const item of entries) {
         if (item.type && item.type !== currentGroup) {
             currentGroup = item.type;
-            bodyLines.push(`# ── ${currentGroup} ──`);
+            // fixme: revert it back
+            // bodyLines.push(`# ── ${currentGroup} ──`);
             bodyLines.push('');
         }
 

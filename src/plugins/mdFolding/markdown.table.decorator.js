@@ -217,23 +217,28 @@ class MarkdownTableDecorator {
       const cursorInside = this.isCursorInside(table.range, selections);
 
       if (cursorInside) {
-        // Если курсор ТОЛЬКО ЧТО попал в эту таблицу (ранее она была свернута)
         if (!this.activeTableStartLines.has(tableKey)) {
           this.activeTableStartLines.add(tableKey);
-          const primarySelection = editor.selection;
-          // Даем VS Code 1 тик на перерисовку геометрии после снятия декораций и плавно фокусируемся на курсоре
+
+          const primary = editor.selection;
+
+          // Даём редактору один тик на снятие декораций, потом «пинаем» selection
           setTimeout(() => {
-            if (vscode.window.activeTextEditor === editor) {
-              editor.revealRange(
-                new vscode.Range(primarySelection.active, primarySelection.active),
-                vscode.TextEditorRevealType.InCenterIfOutsideViewport
-              );
-            }
+            if (vscode.window.activeTextEditor !== editor) return;
+
+            // Принудительно переустанавливаем selection — это часто возвращает видимый курсор
+            editor.selections = [
+              new vscode.Selection(primary.active, primary.active)
+            ];
+
+            editor.revealRange(
+              new vscode.Range(primary.active, primary.active),
+              vscode.TextEditorRevealType.InCenterIfOutsideViewport
+            );
           }, 0);
         }
-        continue;
+        continue; // декорации этой таблицы не ставим
       } else {
-        // Курсор вышел из таблицы — сбрасываем флаг
         this.activeTableStartLines.delete(tableKey);
       }
 
