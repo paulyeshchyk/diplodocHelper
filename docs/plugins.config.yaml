@@ -11,6 +11,9 @@ common:
 stages:
   pre:
 
+    - module: mdcopier
+      options: { config: ./config/mdcopier.config.yaml }
+
     # --- cleanBuild
     - module: cleanBuild
       enabled: true
