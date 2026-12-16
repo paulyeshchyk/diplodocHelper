@@ -3,8 +3,6 @@ title: Модуль. MD Copier (копирование внешних Markdown)
 sectionType: Page
 pureTitle: MD Copier
 context: mdcopier, pre-processing, docs-pipeline, toc, yfm-include
-capability: kontent-i-struktura
-family: fam-content
 layer: pre-processing
 ID_Type: 1
 Идентификатор: 'mdcopier'

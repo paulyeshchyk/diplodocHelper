@@ -3,8 +3,6 @@ title: Module. MD Copier (external Markdown materialization)
 sectionType: Page
 pureTitle: MD Copier
 context: mdcopier, pre-processing, docs-pipeline, toc, yfm-include
-capability: content-and-structure
-family: fam-content
 layer: pre-processing
 ID_Type: 1
 Идентификатор: 'mdcopier'

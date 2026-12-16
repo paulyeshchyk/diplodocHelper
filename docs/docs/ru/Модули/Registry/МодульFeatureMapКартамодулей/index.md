@@ -1,23 +1,4 @@
----
-title: Модуль. Feature Map (Карта модулей)
-sectionType: Page
-pureTitle: Feature Map
-context: feature-map, visualization, crossfilter, ui, pre-processing, post-processing, client-runtime, docs-registry
-capability: predstavlenie-dannykh
-family: fam-docs-registry
-layer: pre-processing, post-processing, client-runtime
-ID: 057
-ID_Group: 3
-ID_Type: 1
-Идентификатор: 'feature-map'
-designation: 'Строит интерактивную матрицу модулей с кросс-фильтрацией по акторам, слоям, семействам и капабилити'
-folder: 'plugins/docs-registry/emit-feature-map/'
-entrypoint: 'runEmitFeatureMap(argv) (генератор), runGeneration(buildDir) (инжектор)'
-role: 'Визуализация'
-version: '1.0.0'
----
-
-{% include [legend](./page-legend.md) %}
+# Feature Map
 
 Руководство по использованию интерактивной матрицы модулей в проектах
 документации Diplodoc.
@@ -27,7 +8,7 @@ roadmap.
 
 ---
 
-## Что это
+## 1. Что это
 
 Матрица вида **«строки × колонки»** с карточками статей в ячейках.
 Оси — два измерения из конфига (например, «Аудитория» × «Раздел»).
@@ -40,155 +21,7 @@ roadmap.
 **Зачем:** навигация по «карте всего документа» вместо дерева. Для
 больших руководств (сотни статей) FM — это оглавление по измерениям.
 
-
-## Назначение
-
-Модуль `feature-map` генерирует интерактивную страницу-визуализацию архитектуры проекта, внешне напоминающую таблицу Менделеева. Он анализирует `catalog.<lang>.json` (сборку всех метаданных из `frontmatter`) и строит HTML-матрицу, где:
-- **Строки** — это семейства (`family`);
-- **Столбцы** — это слои (`layer`);
-- **Ячейки** — это модули, сгруппированные в плотную «мозаику».
-
-Практический смысл: техписатель, архитектор или менеджер получает единую картину зависимостей и распределения функционала. С помощью интерактивных фильтров (Актор, Капабилити) можно за один клик увидеть, например, «все модули для Читателя» или «все модули категории Навигация», а механизм предпросмотра (hover) заранее показывает, какие ячейки будут скрыты или добавлены.
-
-Модуль работает в три этапа: `pre-processing` (генерация Markdown), `post-processing` (инъекция CSS/JS в готовый HTML) и `client-runtime` (обработка кликов и подсветка в браузере).
-
-## Применение
-
-**Когда использовать:** в проекте более 20–30 модулей/плагинов, и требуется наглядная карта для презентации архитектуры, онбординга новых разработчиков или анализа дублирования функционала.
-
-**Когда НЕ использовать:** проект состоит из 3–5 файлов — лучше использовать обычный текстовый список или `registry-table.md` (генерируется через `emitModulesTable`).
-
-**Альтернативы:** 
-- Статическая таблица `registry-table.md` — не даёт интерактивной фильтрации.
-- Treemap из `json-to-md` — показывает размеры, но не даёт матричного пересечения.
-
-**Типичный сценарий:** `docs-build.js` → `pre` → `catalog` (сбор JSON) → `emitFeatureMap` (генерация `.md`) → Diplodoc Build → `post` → `featureMapInject` (инъекция JS/CSS в HTML).
-
-## Как это работает
-
-```mermaid
-flowchart TB
-    subgraph pre[Pre-processing]
-        CAT["catalog.ru.json"]
-        GEN["Генератор<br/>emit-feature-map/index.js"]
-        MD["docs/.../feature-map.md"]
-    end
-    subgraph build[Diplodoc Build]
-        HTML["build/.../feature-map.html"]
-    end
-    subgraph post[Post-processing]
-        INJ["Инжектор<br/>feature-map.injector.js"]
-        CSS["feature-map.css"]
-        JS["feature-map.client.js"]
-        FINAL["HTML с инлайн CSS/JS"]
-    end
-    subgraph runtime[Client-runtime]
-        REACT["Ожидание рендера React"]
-        INIT["Инициализация фильтров"]
-        RENDER["Матрица и подсветка"]
-    end
-
-    CAT --> GEN
-    GEN --> MD
-    MD --> HTML
-    HTML --> INJ
-    CSS --> INJ
-    JS --> INJ
-    INJ --> FINAL
-    FINAL --> REACT
-    REACT --> INIT
-    INIT --> RENDER
-```
-
-1. **Генерация (Pre-processing).** Скрипт `emit-feature-map/index.js` читает `catalog.json` и `dimensions.yaml`. Он отбрасывает пустые измерения, собирает статистику по `actors` и `capabilities`. Для каждого модуля в ячейке создаётся `<a class="fm-chip">` с `data-*` атрибутами (слой, семейство, актор и т.д.). Итоговый HTML-блок записывается в `feature-map.md`.
-2. **Инъекция (Post-processing).** Так как Diplodoc (React) вырезает теги `<script>` и `<link>` из тела Markdown, модуль `feature-map.injector.js` ищет в готовом HTML маркер `data-feature-map` и принудительно вставляет `<style id="dl-feature-map-style">` в `<head>`, а `<script id="dl-feature-map-client">` — в конец `<body>`.
-3. **Клиент (Client-runtime).** Скрипт ждет, пока React отрисует таблицу в DOM (опрос через `setInterval`). Как только таблица найдена, JS вычисляет оптимальное количество колонок внутри каждой ячейки по формуле \( \lceil\sqrt{N}\rceil \) (где N — количество модулей). При клике на фильтр происходит пересечение по логике AND (И): подсвечиваются только те чипы, которые удовлетворяют всем выбранным условиям.
-4. **Стилизация.** Вся таблица использует `table-layout: fixed` для жесткого распределения ширины. Ячейки модулей используют CSS Grid для идеальной мозаики. Цветовая палитра берется из брендбука (`--brand-deep`, `--brand-color` и т.д.).
-
-### Файлы модуля
-
-| Файл                   | Ответственность                                 |
-| ---------------------- | ----------------------------------------------- |
-| `index.js`             | `runEmitFeatureMap` — парсинг JSON, сборка `.md`|
-| `feature-map.injector.js` | `runGeneration(buildDir)` — инъекция CSS/JS  |
-| `feature-map.client.js`   | Логика фильтрации, hover-эффекты, подсветка  |
-| `feature-map.css`         | Стили таблицы, сетка, цвета, состояния       |
-
-### Правила визуализации
-
-- **Мозаика:** модули заполняют ячейку целиком, текст обрезается через `text-overflow: ellipsis`.
-- **Мульти-выбор (AND):** клик по «Читатель» + клик по «Навигация» оставит только модули, которые подходят под оба критерия.
-- **Умный предпросмотр (hover):** при наведении на неактивный фильтр, модули, которые **добавятся**, получают пунктирную рамку, а модули, которые **исчезнут**, становятся прозрачными.
-- **Единый серый фон:** в момент фильтрации пустые ячейки (где нет совпадений) заливаются однородным серым, чтобы не отвлекать внимание пользователя.
-
-## Режимы работы
-
-### CLI
-
-Модуль вызывается в два этапа:
-
-```bash
-# 1. Генерация Markdown (Pre)
-node ./plugins/diplodoc-helper-cli.js emitFeatureMap --lang=ru --out=./docs/ru/Модули/FM/feature-map.md
-
-# 2. Инъекция CSS/JS в готовый HTML (Post)
-node ./plugins/diplodoc-helper-cli.js featureMapInject --buildDir ./build
-```
-
-| Аргумент    | Обязателен | По умолчанию | Описание            |
-| ----------- | ---------- | ------------ | ------------------- |
-| `--lang`    | нет        | `ru`         | Язык документации   |
-| `--catalog` | нет        | `<docs>/_generated/catalog.<lang>.json` | Путь к JSON |
-| `--out`     | нет        | `<docs>/ru/Модули/FM/feature-map.md` | Куда писать `.md` |
-| `--buildDir`| да (для inject) | `./build` | Папка собранного сайта |
-
-VS Code-команды **нет**. Карта является частью автоматической сборки документации.
-
-### Сборочный пайплайн
-
-В `docs-build.js`:
-
-```js
-// В фазе pre (после сборки каталога):
-cli('emitFeatureMap', '--lang=ru', '--out=./docs/ru/Модули/FM/feature-map.md'),
-
-// В фазе post (после работы Diplodoc):
-cli('featureMapInject', '--buildDir', './build'),
-```
-
-## Связи
-
-Модуль зависит от данных, которые собирает `collectCatalog` (модуль `docs-registry/collect-catalog`). Он также опирается на структуру `dimensions.yaml` (справочник слоёв, семейств и акторов) и `fields.yaml`.
-
-С клиентской стороны модуль не имеет внешних зависимостей (используется Vanilla JS и CSS Grid), что обеспечивает мгновенную загрузку и отсутствие конфликтов с React-рантаймом Diplodoc.
-
-{% cut "Диаграмма связей" %}
-
-```mermaid
-flowchart LR
-    subgraph data[Данные]
-        DIM["dimensions.yaml"]
-        FLD["fields.yaml"]
-        CAT["catalog.json"]
-    end
-    subgraph fm[feature-map]
-        GEN["emit-feature-map/index.js"]
-        INJ["feature-map.injector.js"]
-    end
-    subgraph output[Артефакты]
-        MD["feature-map.md"]
-        HTML["feature-map.html"]
-    end
-    DIM --> CAT
-    FLD --> CAT
-    CAT --> GEN
-    GEN --> MD
-    MD -->|Diplodoc| HTML
-    HTML --> INJ
-    INJ -->|inline CSS/JS| HTML
-```
-{% endcut %}
-
+---
 
 ## 2. Модель данных
 
@@ -214,7 +47,6 @@ status: done
 # ident         ← pureTitle (через _fields.yaml.frontmatterKey)
 # designation   ← title (через _fields.yaml.frontmatterKey)
 ---
-
 ```
 
 **Правила:**
@@ -226,140 +58,232 @@ status: done
 - `sectionType` пишет `diplodoc-helper` (Chapter / Part / Section / Page);
 - `section` может быть **path-based** (см. §3.3) — техпис не пишет.
 
-## 3. Конфигурации
+### 2.2. `catalog.<lang>.json`
 
-<br>
+Снимок всех статей и измерений, генерируется `collect-catalog`:
 
-{% list tabs %}
+```json
+{
+  "docsRoot": "/abs/path/to/docs/ru",
+  "modules": {
+    "Раздел1.…/Глава1.…/11Созданиезаказа": {
+      "dir": "Раздел1.…/Глава1.…/11Созданиезаказа",
+      "path": "…/index.md",
+      "id": "",
+      "ident": "1.1. Создание заказа",
+      "designation": "1.1. Создание заказа",
+      "modules": ["orders"],
+      "content_types": ["flow"],
+      "audiences": ["manager"],
+      "statuses": ["done"],
+      "sections": ["s1"]
+    }
+  },
+  "dimensions": {
+    "section": { "title": "Раздел", "items": { "s1": { "title": "Раздел 1. …" } } },
+    "content_type": { "title": "Тип контента", "items": { "flow": { "title": "Переход" } } }
+  },
+  "index": {
+    "section": { "s1": ["Раздел1.…/Глава1.…/11Созданиезаказа"] },
+    "content_type": { "flow": ["Раздел1.…/Глава1.…/11Созданиезаказа"] }
+  },
+  "warnings": []
+}
+```
 
-- catalog.<lang>.json
+### 2.3. `dimensions.yaml` (или `<lang>.yaml`)
 
-    Снимок всех статей и измерений, генерируется `collect-catalog`:
-    
-    <br>
+Справочник измерений. Приоритет: `<lang>.yaml` (MES style,
+мультиязычный) → `dimensions.yaml` (shared, diplodoc-helper style).
 
-    {% cut "catalog.ru.json" %}
+```yaml
+dimensions:
+  section:
+    title: Раздел
+    items:
+      s1: { title: "Раздел 1. …" }
+      s2: { title: "Раздел 2. …", dir: "_index/sections/s2" }  # dir опционален
+  content_type:
+    title: Тип контента
+    items:
+      flow: { title: "Переход" }
+      screen: { title: "Скрин" }
+```
 
-    {% include [catalog.ru.json](./include/catalog.ru.json.md) %}
+**`dir` опционален:** если задан, на заголовке строки/колонки будет
+кнопка «→» (переход на страницу-указатель). Если не задан — только
+кнопка-фильтр.
 
-    {% endcut %}
+---
 
-    <br>
+## 3. Конфиги
 
-- dimensions.yaml
+Три файла в `<docsDir>/_registry/`:
 
-    Справочник измерений. Приоритет: `<lang>.yaml` (MES style,
-    мультиязычный) → `dimensions.yaml` (shared, diplodoc-helper style).
+1. `layout.json` — «что считать модулем».
+2. `_fields.yaml` — маппинг frontmatter/пути → поля каталога.
+3. `feature-map.config.json` — параметры отрисовки.
 
-    **`dir` опционален:** если задан, на заголовке строки/колонки будет
-    кнопка «→» (переход на страницу-указатель). Если не задан — только
-    кнопка-фильтр.
+### 3.1. `layout.json` — «что считать модулем»
 
-    <br>
+```json
+{
+    "modulesFolder": null,
+    "modulePrefix": null,
+    "moduleIndexFile": "index.md",
+    "moduleSectionTypes": ["Chapter", "Page"],
+    "outFolder": "_index",
+    "skipDirs": [
+        "figures", "helptags", "roadmap", "exts",
+        "Дополнительнаяинформация", "ОРуководстве пользователя"
+    ],
+    "strictDimensions": false,
+    "includeEmpty": true,
+    "emptyLabel": {
+        "content_type": "Без типа",
+        "status": "Без статуса",
+        "audience": "Без АРМ",
+        "section": "Без раздела"
+    }
+}
+```
 
-    {% cut "dimensions.yaml.md" %}
+| Поле                 | `null` / default           | Значение                                             |
+| -------------------- | -------------------------- | ---------------------------------------------------- |
+| `modulesFolder`      | walk от `<docsDir>/<lang>` | walk от `<docsDir>/<lang>/<modulesFolder>`           |
+| `modulePrefix`       | walk all                   | фильтр по префиксу (`'Модуль'` для diplodoc-helper)  |
+| `moduleIndexFile`    | `'index.md'`               | любое                                                |
+| `moduleSectionTypes` | фильтр не применяется      | только эти `sectionType`                             |
+| `outFolder`          | `'Реестр'`                 | папка для `modules.md`                               |
+| `skipDirs`           | `[]`                       | доп. папки, не считающиеся модулями                  |
+| `strictDimensions`   | `true`                     | `throw` при unknown slug / `warning` + auto-register |
+| `includeEmpty`       | `false`                    | `true` / `string[]` — включать `__empty__`           |
+| `emptyLabel`         | `'Без значения'`           | `string` / `object` (per-dim)                        |
 
-    {% include [dimensions.yaml.md](./include/dimensions.yaml.md) %}
+**Примеры:**
 
-    {% endcut %}
+- diplodoc-helper: без `layout.json` — дефолт (`Модули/Модуль*/Реестр`, strict, без empty);
+- MES: `modulesFolder: null, modulePrefix: null, moduleSectionTypes: ["Chapter","Page"], strictDimensions: false, includeEmpty: true`.
 
-    <br>
+### 3.2. `_fields.yaml` — маппинг полей
 
-- `layout.json` — «что считать модулем»
+```yaml
+fields:
+  # Service (деривится)
+  ident:
+    format: plain
+    frontmatterKey: pureTitle
+  designation:
+    format: plain
+    frontmatterKey: title
 
-    | Поле                 | `null` / default           | Значение                                             |
-    | -------------------- | -------------------------- | ---------------------------------------------------- |
-    | `modulesFolder`      | walk от `<docsDir>/<lang>` | walk от `<docsDir>/<lang>/<modulesFolder>`           |
-    | `modulePrefix`       | walk all                   | фильтр по префиксу (`'Модуль'` для diplodoc-helper)  |
-    | `moduleIndexFile`    | `'index.md'`               | любое                                                |
-    | `moduleSectionTypes` | фильтр не применяется      | только эти `sectionType`                             |
-    | `outFolder`          | `'Реестр'`                 | папка для `modules.md`                               |
-    | `skipDirs`           | `[]`                       | доп. папки, не считающиеся модулями                  |
-    | `strictDimensions`   | `true`                     | `throw` при unknown slug / `warning` + auto-register |
-    | `includeEmpty`       | `false`                    | `true` / `string[]` — включать `__empty__`           |
-    | `emptyLabel`         | `'Без значения'`           | `string` / `object` (per-dim)                        |
+  # Dimensions (техпис заполняет)
+  content_type:
+    kind: multi
+    dimension: content_type
+    dimField: content_types
+  module:
+    kind: multi
+    dimension: module
+    dimField: modules
+  status:
+    kind: multi
+    dimension: status
+    dimField: statuses
 
-    **Примеры:**
+  # Dimensions (path-based)
+  section:
+    kind: multi
+    dimension: section
+    dimField: sections
+    source: path
+    path:
+      regex: "Раздел(\\d+)"
+      template: "s$1"
 
-    - diplodoc-helper: без `layout.json` — дефолт (`Модули/Модуль*/Реестр`, strict, без empty);
-    - MES: `modulesFolder: null, modulePrefix: null, moduleSectionTypes: ["Chapter","Page"], strictDimensions: false, includeEmpty: true`.
+  audience:
+    kind: multi
+    dimension: audience
+    dimField: audiences
+    source: path
+    path:
+      rules:
+        - { regex: "АРМ\\s*Менеджера",  slug: "manager" }
+        - { regex: "АРМ\\s*Технолога",  slug: "technologist" }
+        - { regex: "АРМ\\s*Мастера",    slug: "master" }
+```
 
-    <br>
+| Поле                           | Что                                                      |
+| ------------------------------ | -------------------------------------------------------- |
+| `kind`                         | `'multi'` (массив) / `'scalar'`                          |
+| `dimension`                    | имя измерения (`dimensions.<name>`)                      |
+| `dimField`                     | имя поля в `CatalogModule` (`content_types`, `sections`) |
+| `frontmatterKey`               | ключ в frontmatter (default — `key`)                     |
+| `format`                       | `plain` / `backtick` / `double`                          |
+| `source`                       | `'frontmatter'` / `'path'` / `'frontmatter-or-path'`     |
+| `path.regex` + `path.template` | `{regex: "Раздел(\\d+)", template: "s$1"}`               |
+| `path.rules[]`                 | `[{regex: "…", slug: "…"}, …]` — словарь                 |
 
-    {% cut "layout.json.md" %}
+### 3.3. `source: path` — извлечение из `dir`
 
-    {% include [layout.json.md](./include/layout.json.md) %}
+Техпис **не пишет** `section` и `audience` в frontmatter — они
+извлекаются из пути статьи.
 
-    {% endcut %}
+```yaml
+# dir = "Раздел1.…/Глава1.…/11Созданиезаказа/АРМ Менеджера/"
+# → sections: ['s1'], audiences: ['manager']
+```
 
-    <br>
+Три режима:
 
+- `source: 'frontmatter'` (default) — только frontmatter.
+- `source: 'path'` — только regex/rules. Если не матчится — пусто.
+- `source: 'frontmatter-or-path'` — frontmatter приоритетнее, path как fallback.
 
-- `_fields.yaml` — маппинг полей
+### 3.4. `feature-map.config.json` — параметры отрисовки
 
-    | Поле                           | Что                                                      |
-    | ------------------------------ | -------------------------------------------------------- |
-    | `kind`                         | `'multi'` (массив) / `'scalar'`                          |
-    | `dimension`                    | имя измерения (`dimensions.<name>`)                      |
-    | `dimField`                     | имя поля в `CatalogModule` (`content_types`, `sections`) |
-    | `frontmatterKey`               | ключ в frontmatter (default — `key`)                     |
-    | `format`                       | `plain` / `backtick` / `double`                          |
-    | `source`                       | `'frontmatter'` / `'path'` / `'frontmatter-or-path'`     |
-    | `path.regex` + `path.template` | `{regex: "Раздел(\\d+)", template: "s$1"}`               |
-    | `path.rules[]`                 | `[{regex: "…", slug: "…"}, …]` — словарь                 |
+```json
+{
+    "outputPathTemplate": "{lang}/_index/feature-map/map.md",
+    "moduleHrefAnchor": "",
+    "moduleHrefTemplate": "/{docsRootRel}/{dir}/index.html",
+    "stripDimensions": ["content_type", "status"],
+    "stripLabels": {
+        "content_type": "Тип контента",
+        "status": "Статус"
+    },
+    "rowDimension": "audience",
+    "columnDimension": "section",
+    "dimToFieldMap": {
+        "section": "sections",
+        "content_type": "content_types",
+        "audience": "audiences",
+        "status": "statuses",
+        "module": "modules"
+    },
+    "chipLabelField": "ident",
+    "title": "Карта функционала MES",
+    "sectionType": "Page",
+    "counterPlaceholder": "Показано: —",
+    "resetButtonText": "Сбросить все",
+    "emptyCellSymbol": "·"
+}
+```
 
-    - `source: path` — извлечение из `dir`
+**Ключевые поля:**
 
-    Техпис **не пишет** `section` и `audience` в frontmatter — они
-    извлекаются из пути статьи.
+- `stripDimensions` — полосы фильтров над сеткой (порядок = порядок в массиве);
+- `rowDimension` / `columnDimension` — оси сетки;
+- `dimToFieldMap` — имя измерения → имя поля в `CatalogModule`;
+- `chipLabelField` — поле для текста карточки, fallback
+  `ident → pureTitle → basename(dir)`;
+- `moduleHrefAnchor` — якорь на странице модуля;
+- `outputPathTemplate` — куда писать `map.md`, `{lang}` подставляется.
 
-    ```yaml
-    # dir = "Раздел1.…/Глава1.…/11Созданиезаказа/АРМ Менеджера/"
-    # → sections: ['s1'], audiences: ['manager']
-    ```
+**Пример для MES:** `audience × section`, strips `content_type` + `status`.
+**Пример для буклетов:** `form_factor × category`, strips `manufacturer` + `audience`.
 
-    Три режима:
-    - `source: 'frontmatter'` (default) — только frontmatter.
-    - `source: 'path'` — только regex/rules. Если не матчится — пусто.
-    - `source: 'frontmatter-or-path'` — frontmatter приоритетнее, path как fallback.
-
-    <br>
-
-    {% cut "fields.yaml" %}
-
-    {% include [fields.yaml](./include/fields.yaml.md) %}
-
-    {% endcut %}
-
-    <br>
-
-- `feature-map.config.json` — параметры отрисовки
-
-    **Ключевые поля:**
-    - `stripDimensions` — полосы фильтров над сеткой (порядок = порядок в массиве);
-    - `rowDimension` / `columnDimension` — оси сетки;
-    - `dimToFieldMap` — имя измерения → имя поля в `CatalogModule`;
-    - `chipLabelField` — поле для текста карточки, fallback
-    `ident → pureTitle → basename(dir)`;
-    - `moduleHrefAnchor` — якорь на странице модуля;
-    - `outputPathTemplate` — куда писать `map.md`, `{lang}` подставляется.
-
-    **Пример для MES:** `audience × section`, strips `content_type` + `status`.
-    **Пример для буклетов:** `form_factor × category`, strips `manufacturer` + `audience`.
-
-    <br>
-
-    {% cut "feature-map.config.json" %}
-
-    {% include [feature-map.config.json](./include/feature-map.config.json.md) %}
-
-    {% endcut %}
-
-    <br>
-
-
-{% endlist %}
-
+---
 
 ## 4. Пример — MES-проект
 
@@ -368,7 +292,7 @@ status: done
 ```
 docs/
 ├── _registry/
-│   ├── dimension.yaml                 ← dimensions
+│   ├── ru.yaml                        ← dimensions
 │   ├── layout.json                    ← modules config
 │   ├── fields.yaml                    ← frontmatter → catalog
 │   └── feature-map.config.json        ← render config

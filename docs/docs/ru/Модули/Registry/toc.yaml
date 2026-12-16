@@ -291,3 +291,8 @@ items:
     include:
       path: МодульХлебныекрошки/toc.yaml
       mode: link
+  - name: MD Copier
+    href: Модульmdcopier/index.md
+    include:
+      path: Модульmdcopier/toc.yaml
+      mode: link

@@ -1,7 +1,7 @@
 ---
 title: Модуль. Manifest
 sectionType: Page
-pureTitle: Manifest
+pureTitle: \*Manifest
 context: manifest, cli, infrastructure, package.json
 capability: infrastruktura
 family: fam-infrastructure
