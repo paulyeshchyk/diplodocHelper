@@ -80,6 +80,7 @@ const nls_ts = {
         add: "command.md.footnote.add",
         reindex: "command.md.footnote.reindex"
       },
+      scan: "command.linter.frontmatter",
       format: "command.md.format",
       gost: {
         add: "command.md.gost.add",

@@ -101,6 +101,11 @@
             });
         },
 
+        /** Убирает маркеры сносок `[^N]` (для сортировки/сравнения) */
+        stripMarkers(s) {
+            return String(s == null ? '' : s).replace(/\[\^\d+\]/g, '').trim();
+        },
+
         /** Текущая страница без хэша — защита от <base> */
         currentPageUrl() {
             return location.pathname + location.search;
@@ -109,51 +114,105 @@
 
     // ─────────────────────────────────────────────────────────────
     // Footnotes — всё, что связано со сносками
+    //
+    // В данных у записи: `footNotes: [text1, text2, …]`, а в полях
+    // маркеры `[^N]` (N — сквозной номер, см. ниже).
+    // Номера СКВОЗНЫЕ и хранятся в данных (их расставляет реиндексатор): маркер
+    // `[^N]` — это и есть номер сноски, у записи он идёт непрерывным диапазоном
+    // base … base+footNotes.length-1. Клиент ничего не пересчитывает, поэтому
+    // сортировка/группировка таблицы номера не меняет; список — по возрастанию.
     // ─────────────────────────────────────────────────────────────
-    const Footnotes = {
-        applyMarkers(text, gost, field) {
-            if (!text || !gost) return text;
-            const notes = gost[field + 'FootNotes'];
-            if (!Array.isArray(notes) || notes.length === 0) return text;
+    const FOOTNOTE_FIELDS = ['code', 'title', 'description'];
 
+    const Footnotes = {
+        /**
+         * Первый номер диапазона записи (зеркало getEntryFootnoteBase на сервере):
+         * кандидат, диапазон которого накрывает больше всего маркеров; при равенстве — меньший.
+         */
+        entryBase(item, len) {
+            const nums = [];
+            for (const field of FOOTNOTE_FIELDS) {
+                const re = /\[\^(\d+)\]/g;
+                const text = String(item[field] || '');
+                let m;
+                while ((m = re.exec(text)) !== null) nums.push(parseInt(m[1], 10));
+            }
+            if (nums.length === 0) return 1;
+            let best = null;
+            let bestCover = -1;
+            for (const b of [...new Set(nums)].sort((x, y) => x - y)) {
+                const cover = nums.filter(n => n >= b && n < b + len).length;
+                if (cover > bestCover) { best = b; bestCover = cover; }
+            }
+            return best;
+        },
+
+        /**
+         * @param {Array<object>} items записи
+         * @returns {{ byEntry: Map<object, Map<number, number>>,
+         *             byNumber: Map<number, object>, list: Array<object> }}
+         */
+        build(items) {
+            const byEntry = new Map();   // entry → Map(номер маркера → номер сноски)
+            const byNumber = new Map();  // номер → сноска
+            const list = [];
+
+            for (const item of items) {
+                const notes = Array.isArray(item.footNotes) ? item.footNotes : [];
+                if (notes.length === 0) continue;
+
+                const base = Footnotes.entryBase(item, notes.length);
+                const markerMap = new Map();
+
+                for (let i = 0; i < notes.length; i++) {
+                    const n = base + i;
+                    markerMap.set(n, n); // номера сквозные: хранятся в yaml, реиндексатор
+                    const re = new RegExp('\\[\\^' + n + '\\]');
+                    const field = FOOTNOTE_FIELDS.find(f => re.test(String(item[f] || ''))) || null;
+                    const note = {
+                        gost: item,
+                        n,
+                        text: notes[i],
+                        field,
+                        defId: `fn-${n}`,
+                        // у description маркер живёт только в раскрывающейся карточке
+                        refId: field === null ? '' : (field === 'description' ? `fnref-${n}-card` : `fnref-${n}`),
+                    };
+                    byNumber.set(n, note);
+                    list.push(note);
+                }
+                byEntry.set(item, markerMap);
+            }
+            list.sort((a, b) => a.n - b.n);
+            return { byEntry, byNumber, list };
+        },
+
+        /**
+         * Заменяет `[^localN]` на `<sup>globalN</sup>`.
+         * @param {string} text
+         * @param {object} gost
+         * @param {ReturnType<typeof Footnotes.build>} numbering
+         * @param {'row'|'card'} scope  — чтобы id не дублировались (строка / карточка)
+         */
+        applyMarkers(text, gost, numbering, scope) {
+            if (!text || !gost) return text;
+            const localToGlobal = numbering.byEntry.get(gost);
+            if (!localToGlobal) return text;
             const pageUrl = Utils.currentPageUrl();
 
             return text.replace(/\[\^(\d+)\]/g, (match, nStr) => {
-                const n = parseInt(nStr, 10);
-                if (!Number.isFinite(n) || n < 1 || n > notes.length) return match;
-                const refId = `gost-fn-ref-${gost.anchorId}-${n}`;
-                const defId = `gost-fn-def-${gost.anchorId}-${n}`;
-                return `<sup class="gost-fn-ref" id="${refId}"><a href="${pageUrl}#${defId}" title="${Utils.esc(notes[n - 1] || '')}">${n}</a></sup>`;
+                const n = localToGlobal.get(parseInt(nStr, 10));
+                if (!n) return match;
+                const note = numbering.byNumber.get(n);
+                const id = scope === 'card' ? `fnref-${n}-card` : `fnref-${n}`;
+                return `<sup class="gost-fn-ref" id="${id}">`
+                    + `<a href="${pageUrl}#fn-${n}" data-target="fn-${n}"`
+                    + ` title="${Utils.esc(note ? note.text : '')}">${n}</a></sup>`;
             });
         },
 
-        collect(list) {
-            const out = [];
-            for (const item of list) {
-                if (!item || !item.anchorId) continue;
-                for (const key of Object.keys(item)) {
-                    if (!key.endsWith('FootNotes')) continue;
-                    const field = key.slice(0, -'FootNotes'.length);
-                    const notes = item[key];
-                    if (!Array.isArray(notes) || notes.length === 0) continue;
-                    notes.forEach((noteText, idx) => {
-                        const n = idx + 1;
-                        out.push({
-                            gost: item,
-                            field,
-                            n,
-                            text: noteText,
-                            refId: `gost-fn-ref-${item.anchorId}-${n}`,
-                            defId: `gost-fn-def-${item.anchorId}-${n}`,
-                        });
-                    });
-                }
-            }
-            return out;
-        },
-
-        renderSection(list, lang) {
-            const notes = Footnotes.collect(list);
+        renderSection(numbering, lang) {
+            const notes = numbering.list;
             if (notes.length === 0) return '';
 
             const title = lang === 'ru' ? 'Сноски' : 'Footnotes';
@@ -170,20 +229,25 @@
                 const sourceCode = Utils.sanitizeHtml(
                     String(note.gost.code || '').replace(/\[\^\d+\]/g, '')
                 );
-                const safeText = Utils.sanitizeHtml(String(note.text || ''));
+                const safeText = Utils.formatMarkdown(String(note.text || ''));
                 const sourceAnchor = note.gost.anchorId;
+                const hasRef = !!note.refId;
 
                 html += `<li class="gost-footnote-item" id="${note.defId}"`
-                    + ` data-ref="${note.refId}" data-open-card="${sourceAnchor}"`
-                    + ` role="link" tabindex="0">`;
+                    + (hasRef ? ` data-ref="${note.refId}"` : '')
+                    + ` data-open-card="${sourceAnchor}"`
+                    + (hasRef ? ` role="link" tabindex="0"` : '')
+                    + `>`;
                 html += `<span class="gost-footnote-num">${note.n}.</span>`;
                 html += `<span class="gost-footnote-text">${safeText}</span>`;
                 html += `<span class="gost-footnote-source">`
                     + ` — ${fromLabel} <a href="${pageUrl}#${sourceAnchor}">«${sourceCode}»</a>`
                     + `</span>`;
-                html += `<a class="gost-footnote-back" href="${pageUrl}#${note.refId}"`
-                    + ` aria-label="${Utils.esc(backLabel)}" title="${Utils.esc(backLabel)}">`
-                    + `${backSymbol}</a>`;
+                if (hasRef) {
+                    html += `<a class="gost-footnote-back" href="${pageUrl}#${note.refId}"`
+                        + ` aria-label="${Utils.esc(backLabel)}" title="${Utils.esc(backLabel)}">`
+                        + `${backSymbol}</a>`;
+                }
                 html += '</li>';
             }
 
@@ -212,13 +276,13 @@
                     const dir = AppState.direction === 'asc' ? 1 : -1;
                     const col = AppState.column;
                     items.sort((a, b) => {
-                        const valA = String(a[col] || '');
-                        const valB = String(b[col] || '');
+                        const valA = Utils.stripMarkers(a[col]);
+                        const valB = Utils.stripMarkers(b[col]);
                         return valA.localeCompare(valB, 'ru', { numeric: true }) * dir;
                     });
                 } else {
                     items.sort((a, b) =>
-                        String(a.code).localeCompare(String(b.code), 'ru', { numeric: true })
+                        Utils.stripMarkers(a.code).localeCompare(Utils.stripMarkers(b.code), 'ru', { numeric: true })
                     );
                 }
             }
@@ -232,6 +296,7 @@
 
         buildHtml(data, lang) {
             const { groups, sortedTypes } = Table.getSortedGroups(data);
+            const numbering = Footnotes.build(sortedTypes.flatMap(t => groups[t]));
             let totalCount = 0;
 
             let currentHash = window.location.hash.replace('#', '');
@@ -262,31 +327,29 @@
 
                     html += `<tr id="${anchorId}" class="gost-main-row${isOpen ? ' is-expanded' : ''}${isTarget}" data-id="${anchorId}">`;
                     html += `<td class="col-num">${rowNum++}</td>`;
-                    html += `<td class="col-code"><strong>${Footnotes.applyMarkers(Utils.esc(item.code), item, 'code')}</strong></td>`;
-                    html += `<td class="col-title">${Footnotes.applyMarkers(Utils.formatMarkdown(item.title), item, 'title')}</td>`;
+                    html += `<td class="col-code"><strong>${Footnotes.applyMarkers(Utils.esc(item.code), item, numbering, 'row')}</strong></td>`;
+                    html += `<td class="col-title">${Footnotes.applyMarkers(Utils.formatMarkdown(item.title), item, numbering, 'row')}</td>`;
                     html += `<td class="col-date">${Utils.esc(item.date || '—')}</td>`;
                     html += `<td class="col-status">${Utils.esc(item.status || '—')}</td>`;
                     html += `</tr>`;
 
-                    // card
                     html += `<tr class="gost-card-row${isOpen ? ' is-open' : ''}">`;
                     html += `<td colspan="${COLSPAN_COUNT}">`;
                     html += `<div class="gost-card-wrapper"><div class="gost-card-inner"><div class="gost-card-content">`;
 
                     html += `<div class="gost-card-item"><div class="gost-card-label">Обозначение:</div>`
-                        + `<div class="gost-card-value">${Footnotes.applyMarkers(Utils.esc(item.code), item, 'code')}</div></div>`;
+                        + `<div class="gost-card-value">${Footnotes.applyMarkers(Utils.esc(item.code), item, numbering, 'card')}</div></div>`;
                     html += `<div class="gost-card-item"><div class="gost-card-label">Тип:</div>`
                         + `<div class="gost-card-value">${Utils.esc(item.type || '—')}</div></div>`;
                     html += `<div class="gost-card-item"><div class="gost-card-label">Название:</div>`
-                        + `<div class="gost-card-value">${Footnotes.applyMarkers(Utils.formatMarkdown(item.title || '—'), item, 'title')}</div></div>`;
+                        + `<div class="gost-card-value">${Footnotes.applyMarkers(Utils.formatMarkdown(item.title || '—'), item, numbering, 'card')}</div></div>`;
                     html += `<div class="gost-card-item"><div class="gost-card-label">Дата введения:</div>`
                         + `<div class="gost-card-value">${Utils.esc(item.date || '—')}</div></div>`;
                     html += `<div class="gost-card-item"><div class="gost-card-label">Статус:</div>`
                         + `<div class="gost-card-value">${Utils.esc(item.status || '—')}</div></div>`;
                     html += `<div class="gost-card-item"><div class="gost-card-label">Доп. информация:</div>`
-                        + `<div class="gost-card-value">${Footnotes.applyMarkers(Utils.formatMarkdown(item.description || '—'), item, 'description')}</div></div>`;
+                        + `<div class="gost-card-value">${Footnotes.applyMarkers(Utils.formatMarkdown(item.description || '—'), item, numbering, 'card')}</div></div>`;
 
-                    // pages
                     if (item.pages && item.pages.length > 0) {
                         const VISIBLE_LIMIT = 5;
                         const sortedPages = [...item.pages].sort((a, b) =>
@@ -324,7 +387,7 @@
             html += `<tfoot><tr><td colspan="${COLSPAN_COUNT}" class="gost-total-footer">`
                 + `Итого по перечню: ${totalCount}</td></tr></tfoot>`;
             html += '</table></div>';
-            html += Footnotes.renderSection(data, lang);
+            html += Footnotes.renderSection(numbering, lang);
 
             return { html, shouldHandleHash, currentHash };
         },
@@ -334,6 +397,23 @@
     // Events — навешивание обработчиков (после innerHTML)
     // ─────────────────────────────────────────────────────────────
     const Events = {
+        /** Перейти к элементу; если он внутри свёрнутой карточки — сперва раскрыть её */
+        jumpTo(container, data, lang, targetId, cardAnchorId) {
+            const target = document.getElementById(targetId);
+            if (!target) return;
+            const insideCard = target.closest('.gost-card-row');
+            if (insideCard && cardAnchorId && AppState.openCardId !== cardAnchorId) {
+                AppState.openCardId = cardAnchorId;
+                Render.run(container, data, lang);
+                requestAnimationFrame(() => {
+                    const fresh = document.getElementById(targetId);
+                    if (fresh) fresh.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+            } else {
+                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        },
+
         bind(container, data, lang) {
             // сортировка
             container.querySelectorAll('th[data-col]').forEach(th => {
@@ -393,27 +473,11 @@
                 });
             });
 
-            // клики по сноскам
+            // клики по сноскам (без смены location.hash, чтобы не дёргать hashchange)
             container.querySelectorAll('.gost-footnote-item[data-ref]').forEach(li => {
                 const jump = e => {
                     if (e.target && e.target.closest && e.target.closest('a')) return;
-                    const refId = li.dataset.ref;
-                    const anchorId = li.dataset.openCard;
-                    if (!refId) return;
-
-                    const target = document.getElementById(refId);
-                    const insideCard = target && target.closest('.gost-card-row');
-
-                    if (insideCard && anchorId && AppState.openCardId !== anchorId) {
-                        AppState.openCardId = anchorId;
-                        Render.run(container, data, lang);
-                        requestAnimationFrame(() => {
-                            const fresh = document.getElementById(refId);
-                            if (fresh) fresh.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        });
-                    } else if (target) {
-                        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
+                    Events.jumpTo(container, data, lang, li.dataset.ref, li.dataset.openCard);
                 };
                 li.addEventListener('click', jump);
                 li.addEventListener('keydown', e => {
@@ -421,6 +485,25 @@
                         e.preventDefault();
                         jump(e);
                     }
+                });
+            });
+
+            // «↩» в списке сносок → к месту в таблице
+            container.querySelectorAll('.gost-footnote-back').forEach(a => {
+                a.addEventListener('click', e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const li = a.closest('.gost-footnote-item');
+                    if (li) Events.jumpTo(container, data, lang, li.dataset.ref, li.dataset.openCard);
+                });
+            });
+
+            // верхний индекс в таблице → к тексту сноски (не раскрываем/сворачиваем строку)
+            container.querySelectorAll('.gost-fn-ref a').forEach(a => {
+                a.addEventListener('click', e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    Events.jumpTo(container, data, lang, a.dataset.target, null);
                 });
             });
 

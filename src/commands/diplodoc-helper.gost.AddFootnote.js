@@ -43,8 +43,8 @@ async function ux_gost_add_footnote(uri) {
     const result = await impl.run({
       filePath,
       cursorOffset,
+      fileText: editor.document.getText(),
       footnoteContent,
-      fieldName: 'code',
       uiMode: 'vscode',
       applyEdits: async (edits) => {
         const e = new vscode.WorkspaceEdit();

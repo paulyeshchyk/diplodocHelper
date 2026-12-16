@@ -2,10 +2,9 @@
 
 import { describe, expect, it } from '@jest/globals';
 import {
-  fieldByName,
   footnoteFields,
   keyField, primaryField,
-  resolveFootnoteField, serializerConfig,
+  resolveFootnoteField, serializerConfig
 } from './dict.config.js';
 
 import abbrCfg from '../abbrs/abbrs.dictionary.config.js';
@@ -35,14 +34,14 @@ describe('dict.config', () => {
 
   it('05#gost footnote fields', () => {
     const names = footnoteFields(gostCfg).map(f => f.name);
-    expect(names).toEqual(['code', 'description']);
+    expect(names).toEqual(['code', 'type', 'title', 'description']);
   });
 
-  it('06#gost code → codeFootNotes, style inline', () => {
-    const code = fieldByName(gostCfg, 'code');
-    expect(code.arrayField).toBe('codeFootNotes');
-    expect(code.style).toBe('inline');
-  });
+  // it('06#gost code → codeFootNotes, style inline', () => {
+  //   const code = fieldByName(gostCfg, 'code');
+  //   expect(code.arrayField).toBe('codeFootNotes');
+  //   expect(code.style).toBe('inline');
+  // });
 
   it('07#resolveFootnoteField prefers explicit', () => {
     expect(resolveFootnoteField(gostCfg, 'code').name).toBe('code');
@@ -50,7 +49,7 @@ describe('dict.config', () => {
   });
 
   it('08#resolveFootnoteField falls back to primary or first', () => {
-    expect(resolveFootnoteField(gostCfg, 'unknown').name).toBe('code');
+    expect(resolveFootnoteField(gostCfg, 'unknown').name).toBe('title');
     expect(resolveFootnoteField(abbrCfg, 'unknown').name).toBe('full');
   });
 

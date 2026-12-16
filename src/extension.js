@@ -15,6 +15,7 @@ const { TermHighlighter } = require('./commands/vscode.term.Highlighter');
 const { LinkCollapseDecorator } = require('./plugins/linkFolding/link.collapse.decorator.js');
 const { MarkdownFormatDecorator } = require('./plugins/mdFolding/markdown.format.decorator.js');
 const { MarkdownTableDecorator } = require('./plugins/mdFolding/markdown.table.decorator.js');
+const { FrontmatterFormatDecorator } = require('./plugins/decorators/FrontmatterFormatDecorator.js');
 
 /** @type {ContextManager | null} */
 let contextManager = null;
@@ -22,7 +23,7 @@ let contextManager = null;
 /**
  * @param {vscode.ExtensionContext} context
  */
-function activateFolding(context) {
+function registerDecorators(context) {
 
 
     const version = context.extension.packageJSON.version;
@@ -32,6 +33,14 @@ function activateFolding(context) {
         config.update('version', version, vscode.ConfigurationTarget.Global);
     }
 
+    context.subscriptions.push({
+        dispose: () => {
+            if (timeout) {
+                clearTimeout(timeout);
+                timeout = undefined;
+            }
+        },
+    });
 
     context.subscriptions.push(
         vscode.workspace.onDidChangeConfiguration((event) => {
@@ -51,6 +60,12 @@ function activateFolding(context) {
             }
         })
     );
+
+    const frontmatterDecorator = new FrontmatterFormatDecorator();
+    context.subscriptions.push(frontmatterDecorator);
+    // Прокинуть общий экземпляр в командный модуль.
+    require('./commands/diplodoc-helper.linter.frontmatter.js').setDecorator(frontmatterDecorator);
+
 
     const linkDecorator = new LinkCollapseDecorator();
     context.subscriptions.push(linkDecorator);
@@ -139,7 +154,7 @@ function activate(context) {
     }
 
 
-    activateFolding(context);
+    registerDecorators(context);
 
     context.subscriptions.push(...registeredCommands);
 
@@ -176,8 +191,13 @@ function activate(context) {
 }
 
 function deactivate() {
-    if (contextManager !== null) {
-        contextManager.forceStop();
+    try {
+        if (contextManager !== null) {
+            contextManager.forceStop();
+            contextManager = null;
+        }
+    } catch (error) {
+        console.error('deactivate failed:', error);
     }
 }
 

@@ -86,6 +86,7 @@ describe('COMMANDS frozen snapshot (ids)', () => {
             'diplodoc-helper.linter.terms',
             'diplodoc-helper.linter.yaml',
             'diplodoc-helper.link.addAnchor',
+            'diplodoc-helper.linter.frontmatter',
             'diplodoc-helper.moveContent',
             'diplodoc-helper.moveSection',
             'diplodoc-helper.dragNDropSection',

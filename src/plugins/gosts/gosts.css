@@ -601,29 +601,48 @@
     color: #1a1a1a;
     margin: 0 0 0.75rem 0;
 }
-.gost-footnotes-list {
-    padding-left: 2rem;
+/* Список без маркеров и счётчиков: номер сноски рисует .gost-footnote-num.
+   Селекторы усилены (два класса + !important на list-style), потому что
+   стили темы Diplodoc (.yfm ol / .yfm li) специфичнее одного класса и
+   перебивают обычный `list-style-type: none`. */
+.gost-footnotes .gost-footnotes-list {
+    list-style: none !important;
+    padding-left: 0;
     margin: 0;
 }
-.gost-footnote-item {
+.gost-footnotes .gost-footnotes-list > .gost-footnote-item {
+    display: block;                 /* не list-item → маркера нет в принципе */
+    list-style: none !important;
     margin-bottom: 0.5rem;
     line-height: 1.5;
     color: #1e293b;
     cursor: pointer;
     border-radius: 4px;
-    padding: 2px 4px;
+    padding: 2px 4px 2px calc(4px + 2.25em);   /* висячий отступ под номер */
+    text-indent: -2.25em;
     transition: background-color 0.2s;
+}
+.gost-footnotes .gost-footnotes-list > .gost-footnote-item::marker {
+    content: none;
+}
+.gost-footnotes .gost-footnotes-list > .gost-footnote-item::before {
+    content: none;                  /* на случай счётчиков темы через ::before */
 }
 .gost-footnote-item:hover {
     background-color: #f1f5f9;
 }
 .gost-footnote-num {
+    display: inline-block;
+    box-sizing: border-box;
+    min-width: 2.25em;              /* ширина = отступу li, текст выравнивается */
+    padding-right: 0.5em;
+    text-indent: 0;
     font-weight: 600;
     color: #475569;
-    margin-right: 4px;
 }
 .gost-footnote-text {
     color: #1e293b;
+    text-indent: 0;
 }
 .gost-footnote-source {
     color: #64748b;

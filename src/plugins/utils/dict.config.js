@@ -1,3 +1,4 @@
+// @ts-nocheck
 // src/plugins/utils/dict.config.js
 'use strict';
 
@@ -18,6 +19,7 @@
  * @property {string} pathsYaml
  * @property {Record<string,string>} fallback
  * @property {DictFieldConfig[]} fields
+ * @property {DictFieldConfig[]} allowedFootnoteFields
  */
 
 /** @param {DictConfig} cfg @param {string} name */
@@ -35,8 +37,15 @@ function primaryField(cfg) {
   return cfg.fields.find(f => f.primary) || null;
 }
 
-/** Поля, в которые разрешено вводить `[^N]`. @param {DictConfig} cfg */
+/** Поля, в которые разрешено вводить `[^N]`. 
+ * @param {DictConfig} cfg 
+ * */
 function footnoteFields(cfg) {
+  if (Array.isArray(cfg.allowedFootnoteFields)) {
+    return cfg.allowedFootnoteFields
+      .map(name => cfg.fields.find(f => f.name === name))
+      .filter(Boolean);
+  }
   return cfg.fields.filter(f => typeof f.arrayField === 'string' && f.arrayField.length > 0);
 }
 

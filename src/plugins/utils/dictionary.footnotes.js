@@ -86,11 +86,12 @@ function findBlockByOffset(fileText, offset, keyField) {
 }
 
 /**
- * Позиция курсора (абсолютный offset в файле) → offset внутри распарсенной
- * строки определения. Возвращает -1, если курсор вне определения.
+ * Позиция курсора (абсолютный offset в файле) → offset внутри распарсенного
+ * значения поля. Возвращает -1, если курсор вне поля.
  * 
- * Работает построчно, предполагая, что YAML `|-` скаляр использует единый
- * отступ для всех строк (стандарт YAML).
+ * Поддерживает:
+ *   - multiline block scalars: `field: |`, `field: |-`, `field: >`, `field: >-`
+ *   - inline: `field: значение` (в т.ч. `- field: значение` для первого поля блока)
  * @param {string} fileText
  * @param {number} cursorOffset
  * @param {number} blockStart
@@ -99,50 +100,64 @@ function findBlockByOffset(fileText, offset, keyField) {
  */
 function computeCursorInDefinition(fileText, cursorOffset, blockStart, blockEnd, defField) {
     const blockText = fileText.slice(blockStart, blockEnd);
-    const headerRe = new RegExp(`^(\\s+)${defField}\\s*:\\s*\\|-?\\s*\\r?\\n`, 'm');
-    const hm = headerRe.exec(blockText);
-    if (!hm) return -1;
+    const blockOffset = cursorOffset - blockStart;
 
-    const keyIndent = hm[1].length;
-    const headerEndInBlock = hm.index + hm[0].length;
-    const headerEndInFile = blockStart + headerEndInBlock;
+    // ─── 1) Block scalar: | |- > >-
+    const blockRe = new RegExp(`^(\\s*)${defField}\\s*:\\s*[|>]-?\\s*\\r?\\n`, 'm');
+    const bm = blockRe.exec(blockText);
 
-    if (cursorOffset < headerEndInFile) return -1;
+    if (bm) {
+        const keyIndent = bm[1].length;
+        const headerEndInBlock = bm.index + bm[0].length;
+        const headerEndInFile = blockStart + headerEndInBlock;
 
-    const afterHeader = blockText.slice(headerEndInBlock);
-    const endRe = new RegExp(`^\\s{0,${keyIndent}}\\S`, 'm');
-    const em = endRe.exec(afterHeader);
-    const contentLen = em ? em.index : afterHeader.length;
-    const contentEndInFile = headerEndInFile + contentLen;
+        if (cursorOffset < headerEndInFile) return -1;
 
-    if (cursorOffset > contentEndInFile) return -1;
+        const afterHeader = blockText.slice(headerEndInBlock);
+        const endRe = new RegExp(`^\\s{0,${keyIndent}}\\S`, 'm');
+        const em = endRe.exec(afterHeader);
+        const contentLen = em ? em.index : afterHeader.length;
+        const contentEndInFile = headerEndInFile + contentLen;
 
-    // Отступ первой контентной строки — он же общий отступ скаляра.
-    const firstLineMatch = afterHeader.match(/^([ \t]*)/);
-    const contentIndent = firstLineMatch ? firstLineMatch[1].length : 0;
+        if (cursorOffset > contentEndInFile) return -1;
 
-    let lineStart = headerEndInFile;
-    let defPos = 0;
-    while (lineStart <= contentEndInFile) {
-        const nlIdx = fileText.indexOf('\n', lineStart);
-        const lineEnd = nlIdx === -1 || nlIdx >= contentEndInFile ? contentEndInFile : nlIdx;
-        const lineText = fileText.slice(lineStart, lineEnd);
-        const leading = (lineText.match(/^[ \t]*/) || [''])[0].length;
-        const trim = Math.min(leading, contentIndent);
-        const contentText = lineText.slice(trim);
+        const firstLineMatch = afterHeader.match(/^([ \t]*)/);
+        const contentIndent = firstLineMatch ? firstLineMatch[1].length : 0;
 
-        if (cursorOffset <= lineEnd) {
-            // Позиция внутри contentText (плюс-минус leading whitespace)
-            const rel = cursorOffset - lineStart - trim;
-            return defPos + Math.max(0, rel);
+        let lineStart = headerEndInFile;
+        let defPos = 0;
+        while (lineStart <= contentEndInFile) {
+            const nlIdx = fileText.indexOf('\n', lineStart);
+            const lineEnd = nlIdx === -1 || nlIdx >= contentEndInFile ? contentEndInFile : nlIdx;
+            const lineText = fileText.slice(lineStart, lineEnd);
+            const leading = (lineText.match(/^[ \t]*/) || [''])[0].length;
+            const trim = Math.min(leading, contentIndent);
+            const contentText = lineText.slice(trim);
+
+            if (cursorOffset <= lineEnd) {
+                const rel = cursorOffset - lineStart - trim;
+                return defPos + Math.max(0, rel);
+            }
+
+            defPos += contentText.length;
+            if (lineEnd < contentEndInFile) defPos += 1;
+            if (lineEnd >= contentEndInFile) break;
+            lineStart = lineEnd + 1;
         }
-
-        defPos += contentText.length;
-        if (lineEnd < contentEndInFile) defPos += 1; // '\n'
-        if (lineEnd >= contentEndInFile) break;
-        lineStart = lineEnd + 1;
+        return defPos;
     }
-    return defPos;
+
+    // ─── 2) Inline: `field: значение` (в т.ч. `- field: значение`)
+    const inlineRe = new RegExp(`^(\\s*-?\\s*)${defField}\\s*:\\s*(.*)$`, 'm');
+    const im = inlineRe.exec(blockText);
+    if (!im) return -1;
+
+    const lineStart = im.index;
+    const lineEnd = im.index + im[0].length;
+    const valueStart = lineEnd - im[2].length;
+
+    if (blockOffset < lineStart || blockOffset > lineEnd) return -1;
+    return Math.max(0, blockOffset - valueStart);
 }
 
 /**
@@ -286,10 +301,58 @@ function addFootnoteToDictionary({
     return { newFileText, newNumber, termKey: resolvedTerm, fieldName: target.name };
 }
 
+/**
+ * Определяет, в каком поле YAML-записи стоит курсор.
+ * Возвращает имя поля (из `allowedFields`) или null.
+ *
+ * @param {string} fileText
+ * @param {number} cursorOffset — абсолютный offset в fileText
+ * @param {string} keyField     — 'code' | 'abbr' | 'term'
+ * @param {string[]} allowedFields — имена полей, куда можно ставить сноску
+ * @returns {string|null}
+ */
+function findFieldAtCursor(fileText, cursorOffset, keyField, allowedFields) {
+    const block = findBlockByOffset(fileText, cursorOffset, keyField);
+    if (!block) return null;
+
+    const blockText = fileText.slice(block.blockStart, block.blockEnd);
+    const blockOffset = cursorOffset - block.blockStart;
+    const lines = blockText.split('\n');
+
+    let acc = 0;
+    let lastField = null;
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const lineEnd = acc + line.length;
+        const isCurrentLine = blockOffset >= acc && blockOffset <= lineEnd;
+
+        if (i === 0) {
+            // первая строка блока — `- code: ...`
+            const fm = line.match(/^-\s+(\w+)\s*:/);
+            if (fm) lastField = fm[1];
+        } else {
+            // начало нового поля — `  field: ...`
+            const m = line.match(/^\s+(\w+)\s*:/);
+            if (m) lastField = m[1];
+            // продолжения multiline-поля не меняют lastField
+        }
+
+        if (isCurrentLine) break;
+        acc = lineEnd + 1; // + '\n'
+    }
+
+    if (lastField && allowedFields.includes(lastField)) {
+        return lastField;
+    }
+    return null;
+}
+
 module.exports = {
     sanitizeFootnote,
     unquoteYaml,
     findBlockByOffset,
     computeCursorInDefinition,
     addFootnoteToDictionary,
+    findFieldAtCursor
 };
