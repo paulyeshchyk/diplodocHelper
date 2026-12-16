@@ -31,7 +31,7 @@ resources:
     style:
         - _assets/style/custom.css
         - _assets/style/breadcrumb.css
-        - _assets/scripts/feature-map.css
+        - _assets/style/feature-map.css
         - _assets/style/context-search.css
         - _assets/style/tableautoincrement.css
         - _assets/style/lightbox.css

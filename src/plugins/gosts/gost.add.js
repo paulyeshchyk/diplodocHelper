@@ -14,6 +14,7 @@ const { resolveModuleUi } = require('../utils/module-ui.js');
  * @property {string} [status]
  * @property {string} [description]
  * @property {string} [type]
+ * @property {string | any[]} [footNotes]
  */
 
 /**

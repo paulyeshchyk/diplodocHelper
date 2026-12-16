@@ -1,7 +1,7 @@
 ---
 title: Roadmap
 sectionType: Page
-arm: арм-техписатель
+arm: арм_техписатель
 ---
 
 {% list tabs %}

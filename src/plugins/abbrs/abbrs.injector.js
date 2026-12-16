@@ -1,4 +1,5 @@
 // @ts-nocheck
+
 const fs = require("fs");
 const path = require("path");
 const { loadAbbrDictionary } = require("./abbrs.dictionary");
@@ -9,17 +10,25 @@ const { InlineAnnotation_Mask } = require("../utils/inline-annotation/InlineAnno
 const { InlineAnnotation_Make_AnchorId } = require("../utils/inline-annotation/InlineAnnotation_Make_AnchorId.ts");
 const { Html_Escape_Text } = require("../utils/html/Html_Escape_Text.ts");
 const { Html_Escape_JsonString } = require("../utils/html/Html_Escape_JsonString.ts");
+const { runPostPhase } = require('../utils/inline-annotation/InlineAnnotation_Injector_Base.ts');
 
 const maskCodeBlocks = InlineAnnotation_Mask.maskCodeBlocks;
-const abbrAnchorId = (s) => InlineAnnotation_Make_AnchorId.makeAnchorId("abbr", s);
-const abbrOccurrenceId = (s, n) => InlineAnnotation_Make_AnchorId.makeOccurrenceId("abbr", s, n);
+const abbrAnchorId = (/** @type {string} */ s) => InlineAnnotation_Make_AnchorId.makeAnchorId("abbr", s);
+const abbrOccurrenceId = (/** @type {string} */ s, /** @type {string | number} */ n) => InlineAnnotation_Make_AnchorId.makeOccurrenceId("abbr", s, n);
 const escapeHtml = Html_Escape_Text.escape;
 const jsonEscapeHtmlForDiplodoc = Html_Escape_JsonString.escape;
 
+/**
+ * @param {any} text
+ */
 function stripFootnoteMarkers(text) {
   return String(text || '').replace(/\[\^\d+\]/g, '');
 }
 
+/**
+ * @param {string} html
+ * @param {any} matchIndex
+ */
 function isInsideAnchor(html, matchIndex) {
   const before = html.substring(0, matchIndex);
   return before.lastIndexOf("<a ") > before.lastIndexOf("</a>");
@@ -28,7 +37,7 @@ function isInsideAnchor(html, matchIndex) {
 /**
  * Достаёт значение data-abbr из строки атрибутов.
  * @param {string} attrs
- * @param {boolean} [jsonEscaped] — true для JSON-escaped варианта (`\"`)
+ * @param {boolean} [jsonEscaped] true для JSON-escaped варианта (`\"`)
  * @returns {string} пустая строка, если атрибута нет
  */
 function extractDataAbbr(attrs, jsonEscaped = false) {
@@ -38,6 +47,9 @@ function extractDataAbbr(attrs, jsonEscaped = false) {
   return (m[1] !== undefined ? m[1] : m[2] || "").trim();
 }
 
+/**
+ * @param {{ abbr: any; lang: any; full: any; description: any; attrs: any; idAttr: any; inner: any; linkHref: any; linkText: any; }} p
+ */
 function renderTooltipHtml(p) {
   const lang = p.lang || "ru";
   const ariaLabel = lang === "ru" ? "Определение сокращения" : "Abbreviation definition";
@@ -70,10 +82,18 @@ function renderTooltipHtml(p) {
   });
 }
 
+/**
+ * @param {{ abbr: any; lang: string; full: any; description: any; attrs: any; idAttr: string; inner: any; linkHref: string; linkText: string; }} p
+ */
 function renderTooltipForJson(p) {
   return jsonEscapeHtmlForDiplodoc(renderTooltipHtml(p));
 }
 
+/**
+ * @param {string} html
+ * @param {Map<any, any>} dictionary
+ * @param {string} lang
+ */
 function injectAbbrTitlesIntoHtml(html, dictionary, lang) {
   const masked = maskCodeBlocks(html);
   const linkText = lang === "ru" ? "см. Аббревиатуры" : "see Abbreviations";
@@ -193,6 +213,10 @@ function injectAbbrTitlesIntoHtml(html, dictionary, lang) {
 
 const CLIENT_MARKER = "dl-abbr-occ-client";
 
+/**
+ * @param {string} html
+ * @param {string} lang
+ */
 function injectAbbrsClientScript(html, lang) {
   if (html.includes(`id="${CLIENT_MARKER}"`)) return html;
   const clientPath = path.join(__dirname, "abbrs.client.js");
@@ -221,54 +245,21 @@ function runGeneration({ buildDir, docsRoot }) {
     if (!fs.existsSync(langBuildDir) || !fs.existsSync(langDocsDir)) continue;
 
     const dict = loadAbbrDictionary(langDocsDir, lang);
-    if (dict.size === 0) {
-      // console.log(`[abbrTitles] ${lang}: словарь пуст — пропуск.`);
-      continue;
-    }
+    if (dict.size === 0) continue;
 
     try {
-      const htmlFiles = [];
-      (function walk(dir) {
-        const entries = fs.readdirSync(dir, { withFileTypes: true });
-        for (const e of entries) {
-          const full = path.join(dir, e.name);
-          if (e.isDirectory()) walk(full);
-          else if (e.name.endsWith(".html")) htmlFiles.push(full);
-        }
-      })(langBuildDir);
+      const r = runPostPhase({
+        buildDir: langBuildDir,
+        transform: (html) => injectAbbrTitlesIntoHtml(html, dict, lang),
+        injectClient: (html) => injectAbbrsClientScript(html, lang),
+      });
 
-      let totalReplaced = 0;
-      let filesChanged = 0;
-      let totalUnmatched = 0;
-      const allUnmatched = new Set();
-
-      for (const file of htmlFiles) {
-        const html = fs.readFileSync(file, "utf8");
-        const res = injectAbbrTitlesIntoHtml(html, dict, lang);
-        totalReplaced += res.replaced;
-        totalUnmatched += res.unmatched;
-        for (const u of res.unmatchedSet) allUnmatched.add(u);
-
-        if (res.html !== html) {
-          fs.writeFileSync(file, res.html, "utf8");
-          filesChanged++;
-        }
+      if (r.unmatched > 0) {
+        console.warn(
+          `[abbrTitles] ${lang}: ${r.unmatched} <abbr> без определений ` +
+          `в словаре. Не найдены: ${Array.from(r.unmatchedSet).join(', ')}`
+        );
       }
-
-      for (const file of htmlFiles) {
-        let html = fs.readFileSync(file, "utf8");
-        const next = injectAbbrsClientScript(html, lang);
-        if (next !== html) {
-          fs.writeFileSync(file, next, "utf8");
-        }
-      }
-
-      if (totalUnmatched > 0) {
-        console.warn(`[termTitles] ${lang}: ${totalUnmatched} <abbr class="term"> без определений ` + `в словаре. Не найдены: ${Array.from(allUnmatched).join(", ")}`);
-      }
-      const unmatchedNote = totalUnmatched > 0 ? `; ${totalUnmatched} без определений` : "";
-
-      //   console.log(`[abbrTitles] ${lang}: ${totalReplaced} <abbr> обогащено в ${filesChanged} файлах${unmatchedNote}`);
       results.success.push(lang);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

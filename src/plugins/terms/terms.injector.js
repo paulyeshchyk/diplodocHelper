@@ -9,23 +9,34 @@ const { InlineAnnotation_Mask } = require("../utils/inline-annotation/InlineAnno
 const { InlineAnnotation_Make_AnchorId } = require("../utils/inline-annotation/InlineAnnotation_Make_AnchorId.ts");
 const { Html_Escape_Text } = require("../utils/html/Html_Escape_Text.ts");
 const { Html_Escape_JsonString } = require("../utils/html/Html_Escape_JsonString.ts");
+const { runPostPhase } = require('../utils/inline-annotation/InlineAnnotation_Injector_Base.ts');
 
 const maskCodeBlocks = InlineAnnotation_Mask.maskCodeBlocks;
-const termAnchorId = (s) => InlineAnnotation_Make_AnchorId.makeAnchorId("term", s);
-const termOccurrenceId = (s, n) => InlineAnnotation_Make_AnchorId.makeOccurrenceId("term", s, n);
+const termAnchorId = (/** @type {string} */ s) => InlineAnnotation_Make_AnchorId.makeAnchorId("term", s);
+const termOccurrenceId = (/** @type {string} */ s, /** @type {string | number} */ n) => InlineAnnotation_Make_AnchorId.makeOccurrenceId("term", s, n);
 const escapeHtml = Html_Escape_Text.escape;
 const jsonEscapeHtmlForDiplodoc = Html_Escape_JsonString.escape;
 
-/** Убирает маркеры сносок `[^N]` из текста, который попадёт в tooltip. */
+/**
+ * Убирает маркеры сносок `[^N]` из текста, который попадёт в tooltip.
+ * @param {any} text
+ */
 function stripFootnoteMarkers(text) {
   return String(text || "").replace(/\[\^\d+\]/g, "");
 }
 
+/**
+ * @param {string} html
+ * @param {any} matchIndex
+ */
 function isInsideAnchor(html, matchIndex) {
   const before = html.substring(0, matchIndex);
   return before.lastIndexOf("<a ") > before.lastIndexOf("</a>");
 }
 
+/**
+ * @param {string} attrs
+ */
 function extractDataTerm(attrs, jsonEscaped = false) {
   const re = jsonEscaped
     ? /\bdata-term\s*=\s*\\"([^\\"]*)\\"/i
@@ -36,6 +47,9 @@ function extractDataTerm(attrs, jsonEscaped = false) {
   return (raw || "").trim();
 }
 
+/**
+ * @param {{ term: any; lang: any; definition: any; description: any; attrs: any; idAttr: any; inner: any; linkHref: any; linkText: any; }} p
+ */
 function renderTooltipHtml(p) {
   const lang = p.lang || "ru";
   const ariaLabel = lang === "ru" ? "Определение термина" : "Term definition";
@@ -72,6 +86,11 @@ function renderTooltipForJson(p) {
   return jsonEscapeHtmlForDiplodoc(renderTooltipHtml(p));
 }
 
+/**
+ * @param {string} html
+ * @param {Map<any, any>} dictionary
+ * @param {string} lang
+ */
 function injectTermTitlesIntoHtml(html, dictionary, lang) {
   const masked = maskCodeBlocks(html);
   const linkText = lang === "ru" ? "см. Термины" : "see Terms";
@@ -193,6 +212,10 @@ function injectTermTitlesIntoHtml(html, dictionary, lang) {
 
 const CLIENT_MARKER = "dl-term-occ-client";
 
+/**
+ * @param {string} html
+ * @param {string} lang
+ */
 function injectTermsClientScript(html, lang) {
   if (html.includes(`id="${CLIENT_MARKER}"`)) return html;
   const clientPath = path.join(__dirname, "terms.client.js");
@@ -224,49 +247,18 @@ function runGeneration({ buildDir, docsRoot }) {
     if (dict.size === 0) continue;
 
     try {
-      const htmlFiles = [];
-      (function walk(dir) {
-        const entries = fs.readdirSync(dir, { withFileTypes: true });
-        for (const e of entries) {
-          const full = path.join(dir, e.name);
-          if (e.isDirectory()) walk(full);
-          else if (e.name.endsWith(".html")) htmlFiles.push(full);
-        }
-      })(langBuildDir);
+      const r = runPostPhase({
+        buildDir: langBuildDir,
+        transform: (html) => injectTermTitlesIntoHtml(html, dict, lang),
+        injectClient: (html) => injectTermsClientScript(html, lang),
+      });
 
-      let totalReplaced = 0;
-      let filesChanged = 0;
-      let totalUnmatched = 0;
-      const allUnmatched = new Set();
-
-      for (const file of htmlFiles) {
-        const html = fs.readFileSync(file, "utf8");
-        const res = injectTermTitlesIntoHtml(html, dict, lang);
-        totalReplaced += res.replaced;
-        totalUnmatched += res.unmatched;
-        for (const u of res.unmatchedSet) allUnmatched.add(u);
-
-        if (res.html !== html) {
-          fs.writeFileSync(file, res.html, "utf8");
-          filesChanged++;
-        }
-      }
-
-      for (const file of htmlFiles) {
-        let html = fs.readFileSync(file, "utf8");
-        const next = injectTermsClientScript(html, lang);
-        if (next !== html) {
-          fs.writeFileSync(file, next, "utf8");
-        }
-      }
-
-      if (totalUnmatched > 0) {
+      if (r.unmatched > 0) {
         console.warn(
-          `[termTitles] ${lang}: ${totalUnmatched} <abbr class="term"> без определений ` +
-          `в словаре. Не найдены: ${Array.from(allUnmatched).join(", ")}`
+          `[termTitles] ${lang}: ${r.unmatched} <abbr class="term"> без определений ` +
+          `в словаре. Не найдены: ${Array.from(r.unmatchedSet).join(', ')}`
         );
       }
-
       results.success.push(lang);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

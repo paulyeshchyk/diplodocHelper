@@ -9,7 +9,7 @@ const DICT_FILENAME = 'terms.yaml';
 
 /**
  * @param {string} langDir
- * @param {string} lang
+ * @param {string | undefined} [lang]
  */
 function getTermDictionaryPath(langDir, lang) {
     return path.join(getTermOutputDir(langDir, lang), DICT_FILENAME);

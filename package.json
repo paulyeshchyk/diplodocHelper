@@ -2,7 +2,7 @@
     "name": "diplodochelper",
     "displayName": "%displayName%",
     "description": "%description%",
-    "version": "2.6.0",
+    "version": "2.7.0",
     "repository": {
         "url": "https://github.com/paulyeshchyk/diplodocHelper"
     },
@@ -314,8 +314,16 @@
                 "title": "%command.term.footnote.add%"
             },
             {
+                "command": "diplodoc-helper.gost.footnote.Add",
+                "title": "%command.md.gost.footnote.add%"
+            },
+            {
                 "command": "diplodoc-helper.abbr.footnote.Add",
                 "title": "%command.abbr.footnote.add%"
+            },
+            {
+                "command": "diplodoc-helper.linter.frontmatter",
+                "title": "%command.linter.frontmatter%"
             }
         ],
         "submenus": [],

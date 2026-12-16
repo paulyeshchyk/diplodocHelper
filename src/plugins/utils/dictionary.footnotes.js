@@ -86,11 +86,12 @@ function findBlockByOffset(fileText, offset, keyField) {
 }
 
 /**
- * Позиция курсора (абсолютный offset в файле) → offset внутри распарсенной
- * строки определения. Возвращает -1, если курсор вне определения.
+ * Позиция курсора (абсолютный offset в файле) → offset внутри распарсенного
+ * значения поля. Возвращает -1, если курсор вне поля.
  * 
- * Работает построчно, предполагая, что YAML `|-` скаляр использует единый
- * отступ для всех строк (стандарт YAML).
+ * Поддерживает:
+ *   - multiline block scalars: `field: |`, `field: |-`, `field: >`, `field: >-`
+ *   - inline: `field: значение` (в т.ч. `- field: значение` для первого поля блока)
  * @param {string} fileText
  * @param {number} cursorOffset
  * @param {number} blockStart
@@ -99,66 +100,98 @@ function findBlockByOffset(fileText, offset, keyField) {
  */
 function computeCursorInDefinition(fileText, cursorOffset, blockStart, blockEnd, defField) {
     const blockText = fileText.slice(blockStart, blockEnd);
-    const headerRe = new RegExp(`^(\\s+)${defField}\\s*:\\s*\\|-?\\s*\\r?\\n`, 'm');
-    const hm = headerRe.exec(blockText);
-    if (!hm) return -1;
+    const blockOffset = cursorOffset - blockStart;
 
-    const keyIndent = hm[1].length;
-    const headerEndInBlock = hm.index + hm[0].length;
-    const headerEndInFile = blockStart + headerEndInBlock;
+    // ─── 1) Block scalar: | |- > >-
+    const blockRe = new RegExp(`^(\\s*)${defField}\\s*:\\s*[|>]-?\\s*\\r?\\n`, 'm');
+    const bm = blockRe.exec(blockText);
 
-    if (cursorOffset < headerEndInFile) return -1;
+    if (bm) {
+        const keyIndent = bm[1].length;
+        const headerEndInBlock = bm.index + bm[0].length;
+        const headerEndInFile = blockStart + headerEndInBlock;
 
-    const afterHeader = blockText.slice(headerEndInBlock);
-    const endRe = new RegExp(`^\\s{0,${keyIndent}}\\S`, 'm');
-    const em = endRe.exec(afterHeader);
-    const contentLen = em ? em.index : afterHeader.length;
-    const contentEndInFile = headerEndInFile + contentLen;
+        if (cursorOffset < headerEndInFile) return -1;
 
-    if (cursorOffset > contentEndInFile) return -1;
+        const afterHeader = blockText.slice(headerEndInBlock);
+        const endRe = new RegExp(`^\\s{0,${keyIndent}}\\S`, 'm');
+        const em = endRe.exec(afterHeader);
+        const contentLen = em ? em.index : afterHeader.length;
+        const contentEndInFile = headerEndInFile + contentLen;
 
-    // Отступ первой контентной строки — он же общий отступ скаляра.
-    const firstLineMatch = afterHeader.match(/^([ \t]*)/);
-    const contentIndent = firstLineMatch ? firstLineMatch[1].length : 0;
+        if (cursorOffset > contentEndInFile) return -1;
 
-    let lineStart = headerEndInFile;
-    let defPos = 0;
-    while (lineStart <= contentEndInFile) {
-        const nlIdx = fileText.indexOf('\n', lineStart);
-        const lineEnd = nlIdx === -1 || nlIdx >= contentEndInFile ? contentEndInFile : nlIdx;
-        const lineText = fileText.slice(lineStart, lineEnd);
-        const leading = (lineText.match(/^[ \t]*/) || [''])[0].length;
-        const trim = Math.min(leading, contentIndent);
-        const contentText = lineText.slice(trim);
+        const firstLineMatch = afterHeader.match(/^([ \t]*)/);
+        const contentIndent = firstLineMatch ? firstLineMatch[1].length : 0;
 
-        if (cursorOffset <= lineEnd) {
-            // Позиция внутри contentText (плюс-минус leading whitespace)
-            const rel = cursorOffset - lineStart - trim;
-            return defPos + Math.max(0, rel);
+        let lineStart = headerEndInFile;
+        let defPos = 0;
+        while (lineStart <= contentEndInFile) {
+            const nlIdx = fileText.indexOf('\n', lineStart);
+            const lineEnd = nlIdx === -1 || nlIdx >= contentEndInFile ? contentEndInFile : nlIdx;
+            const lineText = fileText.slice(lineStart, lineEnd);
+            const leading = (lineText.match(/^[ \t]*/) || [''])[0].length;
+            const trim = Math.min(leading, contentIndent);
+            const contentText = lineText.slice(trim);
+
+            if (cursorOffset <= lineEnd) {
+                const rel = cursorOffset - lineStart - trim;
+                return defPos + Math.max(0, rel);
+            }
+
+            defPos += contentText.length;
+            if (lineEnd < contentEndInFile) defPos += 1;
+            if (lineEnd >= contentEndInFile) break;
+            lineStart = lineEnd + 1;
         }
-
-        defPos += contentText.length;
-        if (lineEnd < contentEndInFile) defPos += 1; // '\n'
-        if (lineEnd >= contentEndInFile) break;
-        lineStart = lineEnd + 1;
+        return defPos;
     }
-    return defPos;
+
+    // ─── 2) Inline: `field: значение` (в т.ч. `- field: значение`)
+    const inlineRe = new RegExp(`^(\\s*-?\\s*)${defField}\\s*:\\s*(.*)$`, 'm');
+    const im = inlineRe.exec(blockText);
+    if (!im) return -1;
+
+    const lineStart = im.index;
+    const lineEnd = im.index + im[0].length;
+    const valueStart = lineEnd - im[2].length;
+
+    if (blockOffset < lineStart || blockOffset > lineEnd) return -1;
+    return Math.max(0, blockOffset - valueStart);
 }
 
 /**
- * Чистое ядро: вставляет `[^N]` в definition нужного термина и добавляет
- * описание в `footNotes`. Возвращает новый текст файла целиком.
+ * @typedef {Object} FootnoteFieldSpec
+ * @property {string} name
+ * @property {string} arrayField
+ * @property {'multiline'|'inline'} [style]
+ */
+
+/**
+ * Вставляет `[^N]` в указанное поле записи и синхронизирует массив описаний.
+ * Backward-compat: если `footnoteFields` не передан — используется
+ * `[{ name: defField, arrayField: footNotesField, style: 'multiline' }]`.
  *
  * @param {{
  *   fileText: string,
  *   termKey?: string,
  *   cursorOffset?: number,
  *   footnoteContent: string,
- *   keyField?: string,      // 'term' | 'abbr'
- *   defField?: string,      // 'definition' | 'full'
- *   footNotesField?: string // 'footNotes' (по умолчанию)
+ *   keyField?: string,
+ *   defField?: string,               // legacy
+ *   footNotesField?: string,         // legacy
+ *   footnoteFields?: FootnoteFieldSpec[],   // новое
+ *   preferredField?: string,                // новое
+ *   returnEntries?: boolean,                // новое
  * }} opts
- * @returns {{ newFileText: string, newNumber: number, termKey: string }}
+ * @returns {{
+ *   newFileText?: string,
+ *   entries?: any[],
+ *   header?: string,
+ *   newNumber: number,
+ *   termKey: string,
+ *   fieldName: string,
+ * }}
  */
 function addFootnoteToDictionary({
     fileText,
@@ -168,6 +201,9 @@ function addFootnoteToDictionary({
     keyField = 'term',
     defField = 'definition',
     footNotesField = 'footNotes',
+    footnoteFields,
+    preferredField,
+    returnEntries = false,
 }) {
     if (!fileText || typeof fileText !== 'string') {
         throw new Error('addFootnoteToDictionary: fileText is required');
@@ -176,94 +212,140 @@ function addFootnoteToDictionary({
         throw new Error('addFootnoteToDictionary: footnoteContent is required');
     }
 
+    // 1. Список допустимых полей
+    let fields;
+    if (Array.isArray(footnoteFields) && footnoteFields.length > 0) {
+        fields = footnoteFields.map(f => ({
+            name: f.name,
+            arrayField: f.arrayField,
+            style: f.style || 'multiline',
+        }));
+    } else {
+        fields = [{ name: defField, arrayField: footNotesField, style: 'multiline' }];
+    }
+
+    // 2. Выбор целевого поля
+    let target = null;
+    if (preferredField) target = fields.find(f => f.name === preferredField) || null;
+    if (!target) target = fields.find(f => f.style === 'multiline') || fields[0];
+    if (!target) throw new Error('addFootnoteToDictionary: no footnote-capable field');
+
+    // 3. Parse
     let entries;
     try {
         entries = yaml.load(fileText);
     } catch (err) {
         throw new Error(`YAML parse error: ${String(err)}`);
     }
-    if (!Array.isArray(entries)) {
-        throw new Error('Dictionary must be a YAML array');
-    }
+    if (!Array.isArray(entries)) throw new Error('Dictionary must be a YAML array');
 
-    // 1. Определяем целевой термин
+    // 4. Найти запись
     let resolvedTerm = termKey;
     let block = null;
     if (typeof cursorOffset === 'number') {
         block = findBlockByOffset(fileText, cursorOffset, keyField);
-        if (!block) {
-            throw new Error(`Курсор не находится внутри блока "${keyField}: …"`);
-        }
+        if (!block) throw new Error(`Курсор не находится внутри блока "${keyField}: …"`);
         if (termKey && block.termKey !== termKey) {
-            throw new Error(
-                `Курсор внутри блока "${block.termKey}", а ожидался "${termKey}"`
-            );
+            throw new Error(`Курсор внутри блока "${block.termKey}", а ожидался "${termKey}"`);
         }
         resolvedTerm = block.termKey;
     }
-    if (!resolvedTerm) {
-        throw new Error('Нужно указать termKey или cursorOffset');
-    }
+    if (!resolvedTerm) throw new Error('Нужно указать termKey или cursorOffset');
 
     const entry = entries.find(
         e => e && typeof e === 'object' && unquoteYaml(String(e[keyField] || '')) === resolvedTerm
     );
-    if (!entry) {
-        throw new Error(`"${resolvedTerm}" не найден в словаре`);
-    }
+    if (!entry) throw new Error(`"${resolvedTerm}" не найден в словаре`);
 
-    // 2. Новый номер = max([^K]) + 1
-    const definitionStr = String(entry[defField] || '');
+    // 5. Max [^N] — только в целевом поле этой записи
+    const fieldText = String(entry[target.name] || '');
     const refs = new Set();
-    for (const mm of definitionStr.matchAll(/\[\^(\d+)\]/g)) {
-        refs.add(parseInt(mm[1], 10));
-    }
+    for (const mm of fieldText.matchAll(/\[\^(\d+)\]/g)) refs.add(parseInt(mm[1], 10));
     const maxRef = refs.size > 0 ? Math.max(...refs) : 0;
     const newNumber = maxRef + 1;
 
-    // 3. Позиция вставки `[^N]`
-    let defCursor;
-    if (block && typeof cursorOffset === 'number') {
-        defCursor = computeCursorInDefinition(
-            fileText,
-            cursorOffset,
-            block.blockStart,
-            block.blockEnd,
-            defField
+    // 6. Позиция вставки
+    let insertAt;
+    if (target.style === 'inline') {
+        insertAt = fieldText.length;
+    } else if (block && typeof cursorOffset === 'number') {
+        const defCursor = computeCursorInDefinition(
+            fileText, cursorOffset, block.blockStart, block.blockEnd, target.name
         );
         if (defCursor < 0) {
-            throw new Error(`Курсор не внутри ${defField} термина "${resolvedTerm}"`);
+            throw new Error(`Курсор не внутри ${target.name} записи "${resolvedTerm}"`);
         }
-        if (defCursor > definitionStr.length) {
-            defCursor = definitionStr.length;
-        }
+        insertAt = Math.min(defCursor, fieldText.length);
     } else {
-        defCursor = definitionStr.length;
+        insertAt = fieldText.length;
     }
 
-    // 4. Вставляем маркер
+    // 7. Вставка маркера + append описания
     const marker = `[^${newNumber}]`;
-    const newDefinition =
-        definitionStr.slice(0, defCursor) + marker + definitionStr.slice(defCursor);
+    entry[target.name] = fieldText.slice(0, insertAt) + marker + fieldText.slice(insertAt);
 
-    // 5. Синхронизируем footNotes
-    const existing = Array.isArray(entry[footNotesField])
-        ? entry[footNotesField].map(String)
+    const existing = Array.isArray(entry[target.arrayField])
+        ? entry[target.arrayField].map(String)
         : [];
-    // Гарантируем, что «дыр» между старыми маркерами и их описаниями нет:
-    // если длина меньше maxRef — дополняем пустыми, если больше — обрезаем.
     while (existing.length < maxRef) existing.push('');
     existing.length = maxRef;
     existing.push(sanitizeFootnote(String(footnoteContent).trim()));
+    entry[target.arrayField] = existing;
 
-    entry[defField] = newDefinition;
-    entry[footNotesField] = existing;
-
-    // 6. Полная пересборка YAML
+    // 8. Результат
     const header = extractHeader(fileText, keyField);
+    if (returnEntries) {
+        return { entries, header, newNumber, termKey: resolvedTerm, fieldName: target.name };
+    }
     const newFileText = serializeDictionaryFile(entries, header, { keyField, defField });
+    return { newFileText, newNumber, termKey: resolvedTerm, fieldName: target.name };
+}
 
-    return { newFileText, newNumber, termKey: resolvedTerm };
+/**
+ * Определяет, в каком поле YAML-записи стоит курсор.
+ * Возвращает имя поля (из `allowedFields`) или null.
+ *
+ * @param {string} fileText
+ * @param {number} cursorOffset — абсолютный offset в fileText
+ * @param {string} keyField     — 'code' | 'abbr' | 'term'
+ * @param {string[]} allowedFields — имена полей, куда можно ставить сноску
+ * @returns {string|null}
+ */
+function findFieldAtCursor(fileText, cursorOffset, keyField, allowedFields) {
+    const block = findBlockByOffset(fileText, cursorOffset, keyField);
+    if (!block) return null;
+
+    const blockText = fileText.slice(block.blockStart, block.blockEnd);
+    const blockOffset = cursorOffset - block.blockStart;
+    const lines = blockText.split('\n');
+
+    let acc = 0;
+    let lastField = null;
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const lineEnd = acc + line.length;
+        const isCurrentLine = blockOffset >= acc && blockOffset <= lineEnd;
+
+        if (i === 0) {
+            // первая строка блока — `- code: ...`
+            const fm = line.match(/^-\s+(\w+)\s*:/);
+            if (fm) lastField = fm[1];
+        } else {
+            // начало нового поля — `  field: ...`
+            const m = line.match(/^\s+(\w+)\s*:/);
+            if (m) lastField = m[1];
+            // продолжения multiline-поля не меняют lastField
+        }
+
+        if (isCurrentLine) break;
+        acc = lineEnd + 1; // + '\n'
+    }
+
+    if (lastField && allowedFields.includes(lastField)) {
+        return lastField;
+    }
+    return null;
 }
 
 module.exports = {
@@ -272,4 +354,5 @@ module.exports = {
     findBlockByOffset,
     computeCursorInDefinition,
     addFootnoteToDictionary,
+    findFieldAtCursor
 };

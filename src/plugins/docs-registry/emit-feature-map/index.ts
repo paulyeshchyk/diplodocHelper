@@ -185,6 +185,25 @@ export async function runEmitFeatureMap(
             `${label}</a>`;
     };
 
+    // --- текст чипа в strip: «голова» режется многоточием, «хвост» остаётся ---
+    // Длинная подпись режется в середине: «Представл…данных».
+    // Короткая (<= STRIP_SPLIT_MIN_LEN) — без хвоста, режется только с конца.
+    const STRIP_TAIL_CHARS = 6;
+    const STRIP_SPLIT_MIN_LEN = 12;
+    const stripChipTextHtml = (title: string): string => {
+        const chars = Array.from(title); // безопасно для суррогатных пар
+        const head = chars.length <= STRIP_SPLIT_MIN_LEN
+            ? title
+            : chars.slice(0, -STRIP_TAIL_CHARS).join('');
+        const tail = chars.length <= STRIP_SPLIT_MIN_LEN
+            ? ''
+            : chars.slice(-STRIP_TAIL_CHARS).join('');
+        return `<span class="fm-strip-chip-text">` +
+            `<span class="fm-ct-head">${esc(head)}</span>` +
+            (tail ? `<span class="fm-ct-tail">${esc(tail)}</span>` : '') +
+            `</span>`;
+    };
+
     // --- strip (полоса фильтров над сеткой) ---
     const stripHtml = (
         name: string,
@@ -201,7 +220,7 @@ export async function runEmitFeatureMap(
                 `<button type="button" class="fm-chip fm-strip-chip" ` +
                 `data-strip="${name}" data-value="${esc(slug)}" ` +
                 `title="Клик — фильтр по «${esc(title)}»">` +
-                `${esc(title)} <small class="fm-chip-count">${countMap[slug] || 0}</small></button>` +
+                `${stripChipTextHtml(title)}<small class="fm-chip-count">${countMap[slug] || 0}</small></button>` +
                 (href
                     ? `<a class="fm-strip-link" href="${encodeURI(href)}" target="_blank" rel="noopener" ` +
                     `title="Открыть страницу «${esc(title)}»">→</a>`

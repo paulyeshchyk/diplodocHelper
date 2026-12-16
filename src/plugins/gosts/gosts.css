@@ -569,3 +569,159 @@
     }
     100% { background-color: transparent; box-shadow: none; }
 }
+
+/* ==========================================================================
+   10. FOOTNOTES (сноски под таблицей)
+   ========================================================================== */
+
+.gost-fn-ref {
+    font-size: 0.75em;
+    line-height: 0;
+    vertical-align: super;
+    margin-left: 1px;
+}
+.gost-fn-ref > a {
+    color: #0055cc;
+    text-decoration: none;
+    padding: 0 1px;
+}
+.gost-fn-ref > a:hover {
+    text-decoration: underline;
+}
+
+.gost-footnotes {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e0e0e0;
+    font-size: 13px;
+}
+.gost-footnotes-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0 0 0.75rem 0;
+}
+/* Список без маркеров и счётчиков: номер сноски рисует .gost-footnote-num.
+   Селекторы усилены (два класса + !important на list-style), потому что
+   стили темы Diplodoc (.yfm ol / .yfm li) специфичнее одного класса и
+   перебивают обычный `list-style-type: none`. */
+.gost-footnotes .gost-footnotes-list {
+    list-style: none !important;
+    padding-left: 0;
+    margin: 0;
+}
+.gost-footnotes .gost-footnotes-list > .gost-footnote-item {
+    display: block;                 /* не list-item → маркера нет в принципе */
+    list-style: none !important;
+    margin-bottom: 0.5rem;
+    line-height: 1.5;
+    color: #1e293b;
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 2px 4px 2px calc(4px + 2.25em);   /* висячий отступ под номер */
+    text-indent: -2.25em;
+    transition: background-color 0.2s;
+}
+.gost-footnotes .gost-footnotes-list > .gost-footnote-item::marker {
+    content: none;
+}
+.gost-footnotes .gost-footnotes-list > .gost-footnote-item::before {
+    content: none;                  /* на случай счётчиков темы через ::before */
+}
+.gost-footnote-item:hover {
+    background-color: #f1f5f9;
+}
+.gost-footnote-num {
+    display: inline-block;
+    box-sizing: border-box;
+    min-width: 2.25em;              /* ширина = отступу li, текст выравнивается */
+    padding-right: 0.5em;
+    text-indent: 0;
+    font-weight: 600;
+    color: #475569;
+}
+.gost-footnote-text {
+    color: #1e293b;
+    text-indent: 0;
+}
+.gost-footnote-source {
+    color: #64748b;
+    font-size: 12px;
+    white-space: nowrap;
+}
+.gost-footnote-source > a {
+    color: #0055cc;
+    text-decoration: none;
+}
+.gost-footnote-source > a:hover {
+    text-decoration: underline;
+}
+.gost-footnote-back {
+    color: #0055cc;
+    text-decoration: none;
+    margin-left: 0.5rem;
+    font-size: 14px;
+}
+.gost-footnote-back:hover {
+    text-decoration: underline;
+}
+
+/* Тёмная тема */
+.g-root_theme_dark .gost-footnotes,
+[data-theme="dark"] .gost-footnotes,
+.theme_dark .gost-footnotes,
+.theme-dark .gost-footnotes,
+.yfm_dark .gost-footnotes,
+.yfm-dark .gost-footnotes {
+    border-top-color: rgba(255, 255, 255, 0.12);
+}
+.g-root_theme_dark .gost-footnotes-title,
+[data-theme="dark"] .gost-footnotes-title,
+.theme_dark .gost-footnotes-title,
+.theme-dark .gost-footnotes-title {
+    color: #e8e8e8;
+}
+.g-root_theme_dark .gost-footnote-item,
+[data-theme="dark"] .gost-footnote-item,
+.theme_dark .gost-footnote-item,
+.theme-dark .gost-footnote-item {
+    color: #e2e8f0;
+}
+.g-root_theme_dark .gost-footnote-item:hover,
+[data-theme="dark"] .gost-footnote-item:hover,
+.theme_dark .gost-footnote-item:hover,
+.theme-dark .gost-footnote-item:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+.g-root_theme_dark .gost-footnote-num,
+[data-theme="dark"] .gost-footnote-num {
+    color: #94a3b8;
+}
+.g-root_theme_dark .gost-footnote-text,
+[data-theme="dark"] .gost-footnote-text {
+    color: #e2e8f0;
+}
+.g-root_theme_dark .gost-footnote-source,
+[data-theme="dark"] .gost-footnote-source {
+    color: #94a3b8;
+}
+.g-root_theme_dark .gost-fn-ref > a,
+[data-theme="dark"] .gost-fn-ref > a,
+.theme_dark .gost-fn-ref > a,
+.theme-dark .gost-fn-ref > a,
+.yfm_dark .gost-fn-ref > a,
+.yfm-dark .gost-fn-ref > a {
+    color: #8ab4f8;
+}
+.g-root_theme_dark .gost-footnote-source > a,
+[data-theme="dark"] .gost-footnote-source > a,
+.theme_dark .gost-footnote-source > a,
+.theme-dark .gost-footnote-source > a {
+    color: #8ab4f8;
+}
+.g-root_theme_dark .gost-footnote-back,
+[data-theme="dark"] .gost-footnote-back,
+.theme_dark .gost-footnote-back,
+.theme-dark .gost-footnote-back {
+    color: #8ab4f8;
+}

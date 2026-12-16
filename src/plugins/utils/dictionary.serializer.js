@@ -59,11 +59,16 @@ function formatEntry(entry, { keyField, defField }) {
 
 /**
  * @param {object[]} entries
- * @param {string} header — преамбула (комментарии, пустые строки)
+ * @param {string} header
  * @param {{ keyField: string, defField: string }} config
+ * @param {(entry: object) => string} [formatter] — опциональный per-entry formatter
  * @returns {string}
  */
-function serializeDictionaryFile(entries, header, config) {
+function serializeDictionaryFile(entries, header, config, formatter) {
+    const fmt = typeof formatter === 'function'
+        ? formatter
+        : (entry) => formatEntry(entry, config);
+
     const sorted = [...entries].sort((a, b) =>
         String(a[config.keyField] || '').localeCompare(String(b[config.keyField] || ''), 'ru', {
             sensitivity: 'base',
@@ -76,10 +81,11 @@ function serializeDictionaryFile(entries, header, config) {
         const firstLetter = String(item[config.keyField] || '').charAt(0).toUpperCase();
         if (firstLetter && firstLetter !== currentLetter) {
             currentLetter = firstLetter;
-            bodyLines.push(`# ── ${currentLetter} ──`);
+            // fixme: revert it back
+            //bodyLines.push(`# ── ${currentLetter} ──`);
             bodyLines.push('');
         }
-        bodyLines.push(formatEntry(item, config));
+        bodyLines.push(fmt(item));
         bodyLines.push('');
     }
 

@@ -1,8 +1,12 @@
+// @ts-nocheck
 // src/plugins/reindexer/reindexer.footnotes.js
 
 const fs = require('fs');
 const path = require('path');
 const { collectMdFilesByToc } = require('../utils/toc.order');
+const CFG = require('./reindexer.footnotes.config.js');
+const { createPathMatcher, resolveIncludeFiles } = require('./reindexer.footnotes.filters.js');
+const { createAdapterRegistry, yamlAdapter } = require('./reindexer.footnotes.adapters.js');
 
 /** Ссылка на сноску: [^N] в тексте, но НЕ [^N]: (это определение) */
 const FOOTNOTE_REF_REGEX = /\[\^([^\]\s]+)\](?!:)/g;
@@ -290,37 +294,106 @@ function reindexFootnotesInFile(filePath) {
 }
 
 /**
- * Обходит все .md-файлы проекта и пересчитывает сноски.
+ * md-адаптер: сквозная нумерация [^N] + переупорядочивание определений.
+ * @type {import('./reindexer.footnotes.adapters.js').FootnoteAdapter}
+ */
+const mdAdapter = {
+    id: 'md',
+    extensions: ['.md'],
+    process(text, { startNumber }) {
+        const plan = computeFootnoteRenumbering(text, startNumber);
+        return {
+            newText: plan.changed ? applyFootnoteRenumbering(text, plan) : text,
+            refsCount: plan.refs.length,
+            // Сколько уникальных id встретилось — на столько сдвигаем счётчик
+            consumed: plan.idToNewNumber.size,
+        };
+    },
+};
+
+/** Новый формат подключается здесь: adapters.register(xmlAdapter) / jsonAdapter. */
+const adapters = createAdapterRegistry([mdAdapter, yamlAdapter]);
+
+/**
+ * Список файлов к обработке в порядке прохода:
+ * md из toc в порядке содержания; includeFiles — на месте исключённого md
+ * из той же папки (иначе — в конец). excludeFiles убирает файл из обоих списков.
+ *
+ * @param {string} rootDir
+ * @param {{excludeFiles?: any[], includeFiles?: any[]}} [options] перекрывают конфиг
+ * @returns {Array<{file: string, profile?: string}>}
+ */
+function collectReindexJobs(rootDir, options = {}) {
+    const cfg = {
+        excludeFiles: options.excludeFiles ?? CFG.excludeFiles,
+        includeFiles: options.includeFiles ?? CFG.includeFiles,
+    };
+    const docsRoot = path.dirname(path.resolve(rootDir));
+    const isExcluded = createPathMatcher(docsRoot, cfg.excludeFiles);
+
+    /**
+     * @type {{ file: string; profile?: string; }[]}
+     */
+    const jobs = [];
+    const seen = new Set();
+    const add = (/** @type {string} */ file, /** @type {string | undefined} */ profile) => {
+        const key = path.resolve(file);
+        if (seen.has(key) || isExcluded(file) || !adapters.pick(file)) return;
+        seen.add(key);
+        jobs.push({ file, profile });
+    };
+
+    const includes = resolveIncludeFiles(docsRoot, rootDir, cfg.includeFiles);
+    const dirOf = f => path.dirname(path.resolve(f));
+    const pending = new Map(); // dir → [include], пока не выданы
+    for (const inc of includes) {
+        const d = dirOf(inc.file);
+        if (!pending.has(d)) pending.set(d, []);
+        pending.get(d).push(inc);
+    }
+    const flush = (/** @type {string} */ dir) => {
+        for (const inc of pending.get(dir) || []) add(inc.file, inc.profile);
+        pending.delete(dir);
+    };
+
+    for (const f of collectMdFilesByToc(rootDir)) {
+        // yaml встаёт на место исключённого md из той же папки (страница-«хозяин»
+        // таблицы: .../ГОСТы/index.md) — номера идут в порядке чтения содержания
+        if (isExcluded(f)) { flush(dirOf(f)); continue; }
+        add(f);
+    }
+    for (const dir of [...pending.keys()]) flush(dir); // остальные — в конец
+    return jobs;
+}
+
+/**
+ * Обходит файлы проекта (md из toc + включённые yaml) и пересчитывает сноски.
  * @param {string} rootDir — корень языка (например docs/ru)
+ * @param {{excludeFiles?: any[], includeFiles?: any[]}} [options]
  * @returns {{success: boolean, total: number, changed: number, reason?: string}}
  */
-function reindexFootnotes(rootDir) {
-    // console.log('Сквозная переиндексация сносок...');
-
+function reindexFootnotes(rootDir, options) {
     if (!fs.existsSync(rootDir)) {
         return { success: false, total: 0, changed: 0, reason: 'folder_not_found' };
     }
 
-    const files = collectMdFilesByToc(rootDir);
+    const jobs = collectReindexJobs(rootDir, options);
 
     let counter = 1; // следующий свободный номер
     let totalRefs = 0;
     let changedFiles = 0;
 
-    for (const file of files) {
+    for (const { file, profile } of jobs) {
         try {
+            const adapter = adapters.pick(file);
             const text = fs.readFileSync(file, 'utf8');
-            const plan = computeFootnoteRenumbering(text, counter);
-            totalRefs += plan.refs.length;
+            const res = adapter.process(text, { startNumber: counter, filePath: file, profile });
 
-            // Сколько уникальных id встретилось — на столько сдвигаем счётчик
-            counter += plan.idToNewNumber.size;
+            totalRefs += res.refsCount;
+            counter += res.consumed;
 
-            if (!plan.changed) continue;
-
-            const newText = applyFootnoteRenumbering(text, plan);
-            if (newText !== text) {
-                fs.writeFileSync(file, newText, 'utf8');
+            if (res.newText !== text) {
+                fs.writeFileSync(file, res.newText, 'utf8');
                 changedFiles++;
                 console.log(`  Обновлено: ${path.relative(rootDir, file)}`);
             }
@@ -329,7 +402,6 @@ function reindexFootnotes(rootDir) {
         }
     }
 
-    // console.log(`Готово. Сносок: ${totalRefs}, изменено файлов: ${changedFiles}`);
     return { success: true, total: totalRefs, changed: changedFiles };
 }
 
@@ -340,5 +412,6 @@ module.exports = {
     analyzeDefBlock,
     applyFootnoteRenumbering,
     reindexFootnotesInFile,
+    collectReindexJobs,
     reindexFootnotes,
 };
