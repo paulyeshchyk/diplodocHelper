@@ -9,6 +9,7 @@ import {
   inferLang,
   loadPaths,
 } from './dict.paths.js';
+import { DictConfig } from './dict.config.js';
 
 const tmp: string[] = [];
 function makeTmp(): string {
@@ -23,12 +24,14 @@ afterEach(() => {
   _resetCache();
 });
 
-const cfg = {
+
+const cfg: DictConfig = {
   name: 'test',
   fileName: 'test.yaml',
   pathsYaml: 'test.paths.yaml',
   fallback: { ru: 'fallback-ru', en: 'fallback-en' },
   fields: [],
+  allowedFootnoteFields: []
 };
 
 describe('dict.paths', () => {

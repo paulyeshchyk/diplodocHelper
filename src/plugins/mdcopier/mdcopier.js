@@ -1,3 +1,5 @@
+// src/plugins/mdcopier/mdcopier.js
+
 // @ts-nocheck
 'use strict';
 

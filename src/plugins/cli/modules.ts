@@ -38,6 +38,7 @@ import { cleanupServiceFilesModule } from './cleanupServiceFiles.module.ts';
 import { copyMdeditFixesModule } from './copyMdeditFixes.module.ts';
 import { diplodocBuildModule } from './diplodocBuild.module.ts';
 import { CommandRegistry } from './registry.ts';
+import { contentAppendModule } from '../content/content.append.module.ts';
 import { sectionAddModule } from '../section/section.add.module.ts';
 import { sectionRenameModule } from '../section/section.rename.module.ts';
 import { sectionMoveModule } from '../section/section.move.module.ts';
@@ -71,6 +72,7 @@ import { yamlFormatModule } from '../yaml/yaml.format.module.ts';
 import { installScriptsModule } from '../installer/install.scripts.module.ts';
 import { miniTocLevelsModule } from '../miniTocLevels/miniTocLevels.module.ts';
 import { linterYamlModule } from '../linter/linter.yaml.module.ts';
+import { sectionConvertToSectionModule } from '../section/section.convert.toSection.module.ts'
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -117,10 +119,12 @@ export function createRegistry(): CommandRegistry {
   r.register(copyMdeditFixesModule);
   r.register(cleanupServiceFilesModule);
   // ux - section
+  r.register(contentAppendModule);
   r.register(sectionAddModule);
   r.register(sectionRenameModule);
   r.register(sectionMoveModule);
   r.register(sectionDeleteModule);
+  r.register(sectionConvertToSectionModule);
   //helptag
   r.register(helptagUpdateModule);
   r.register(helptagDeleteModule);

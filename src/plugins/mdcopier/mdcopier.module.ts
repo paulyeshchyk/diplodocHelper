@@ -1,3 +1,5 @@
+// src/plugins/mdcopier/mdcopier.module.ts
+
 import type { ModuleDef } from '../cli/types.ts';
 
 type RunFn = (opts: Record<string, unknown>) => Promise<unknown>;

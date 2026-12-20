@@ -1,3 +1,5 @@
+// src/plugins/clipboard/link.copy.js
+
 // @ts-nocheck
 'use strict';
 const fs = require('fs');

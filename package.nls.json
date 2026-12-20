@@ -1,4 +1,6 @@
 {
+  "command.section.convert.toSection": "[DiplodocHelper] Convert to section",
+  "command.content.append": "[DiplodocHelper] Add to content",
   "command.linter.frontmatter": "[DiplodocHelper] Проверка md",
   "command.abbr.footnote.add": "[DiplodocHelper] Сноска: Добавить",
   "command.contextmap.generate": "[DiplodocHelper] Создать карту контекстов",

@@ -61,8 +61,10 @@ describe('COMMANDS frozen snapshot (ids)', () => {
         expect(ids).toEqual([
             'diplodoc-helper.abbr.Add',
             'diplodoc-helper.abbr.footnote.Add',
+            'diplodoc-helper.content.append',
             'diplodoc-helper.context.Delete',
             'diplodoc-helper.context.Update',
+            'diplodoc-helper.section.convert.toSection',
             'diplodoc-helper.copyLink',
             'diplodoc-helper.section.create',
             'diplodoc-helper.deleteSection',

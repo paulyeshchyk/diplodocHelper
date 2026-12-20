@@ -1,3 +1,5 @@
+// src/plugins/clipboard/image.paste.js
+
 // @ts-nocheck
 
 'use strict';

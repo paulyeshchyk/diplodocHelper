@@ -2,7 +2,7 @@
     "name": "diplodochelper",
     "displayName": "%displayName%",
     "description": "%description%",
-    "version": "2.7.0",
+    "version": "2.7.1",
     "repository": {
         "url": "https://github.com/paulyeshchyk/diplodocHelper"
     },
@@ -130,6 +130,10 @@
                 "title": "%command.md.content.duplicate%"
             },
             {
+                "command": "diplodoc-helper.content.append",
+                "title": "%command.content.append%"
+            },
+            {
                 "command": "diplodoc-helper.section.create",
                 "title": "%command.md.section.create%"
             },
@@ -144,6 +148,10 @@
             {
                 "command": "diplodoc-helper.moveSection",
                 "title": "%command.md.section.move%"
+            },
+            {
+                "command": "diplodoc-helper.section.convert.toSection",
+                "title": "%command.section.convert.toSection%"
             },
             {
                 "command": "diplodoc-helper.dragNDropSection",
