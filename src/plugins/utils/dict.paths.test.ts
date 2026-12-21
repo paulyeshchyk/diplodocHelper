@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from '@jest/globals';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { DictConfig } from './dict.config.js';
 import {
   _resetCache,
   getLanguages,
@@ -9,7 +10,6 @@ import {
   inferLang,
   loadPaths,
 } from './dict.paths.js';
-import { DictConfig } from './dict.config.js';
 
 const tmp: string[] = [];
 function makeTmp(): string {

@@ -4,13 +4,13 @@
   "moduleHrefTemplate": "/{docsRootRel}/{dir}/index.html#{anchor}",
   "stripDimensions": [
     "actor",
-    "capability"
+    "family"
   ],
   "stripLabels": {
     "actor": "Actor",
     "capability": "Capability"
   },
-  "rowDimension": "family",
+  "rowDimension": "capability",
   "columnDimension": "layer",
   "dimToFieldMap": {
     "actor": "actors",

@@ -1,84 +1,79 @@
 import { abbrTitlesModule } from '../abbrs/abbrs.injector.module.ts';
 import { abbrsModule } from '../abbrs/abbrs.module.ts';
 import { breadcrumbModule } from '../breadcrumb/breadcrumb.module.ts';
+import { imagePasteListModule } from '../clipboard/image.paste.list.module.ts';
+import { imagePasteModule } from '../clipboard/image.paste.module.ts';
+import { linkCopyModule } from '../clipboard/link.copy.module.ts';
 import { commentsModule } from '../comments/comments.module.ts';
-
-import { periodicStatModule } from '../reportPeriodicStat/periodicStat.module.ts';
-import { periodicTableModule } from '../reportPeriodicTable/periodicTable.module.ts';
-import { periodicTableContextModule } from '../reportPeriodicTableContext/periodicTableContext.module.ts';
-import { periodicTableHelpTagModule } from '../reportPeriodicTableHelpTag/periodicTableHelpTag.module.ts';
-
-import { footnoteListModule } from '../reportFootnoteList/footnoteList.module.ts';
-
+import { contentAppendModule } from '../content/content.append.module.ts';
+import { contentDuplicateModule } from '../content/content.duplicate.module.ts';
+import { contentMoveModule } from '../content/content.move.module.ts';
 import { contexttagsModule } from '../context-tags/context-tags.module.ts';
+import { contextDeleteModule } from '../context/context.delete.module.ts';
+import { contextGenerateModule } from '../context/context.generate.module.ts';
+import { contextUpdateModule } from '../context/context.update.module.ts';
+import { contextWipeModule } from '../context/context.wipe.module.ts';
 import { contextsModule } from '../contexts/contexts.module.ts';
-import { buildPageLegendModule } from '../docs-registry/build-page-legend/build-page-legend.module.ts';
 import { collectCatalogModule } from '../docs-registry/collect-catalog/collect-catalog.module.ts';
 import { emitFeatureMapModule } from '../docs-registry/emit-feature-map/emit-feature-map.module.ts';
 import { featureMapInjectModule } from '../docs-registry/emit-feature-map/feature-map.injector.module.ts';
 import { emitModulesTableModule } from '../docs-registry/emit-modules-table/emit-modules-table.module.ts';
 import { renderModulesModule } from '../docs-registry/render-modules/render-modules.module.ts';
 import { createFigureContentModule } from '../figures/figures.module.ts';
+import { fileDeleteModule } from '../file/file.delete.module.ts';
+import { footnoteAddModule } from '../footnote/footnote.add.module.ts';
 import { footnoteAnchorsModule } from '../footnoteAnchors/footnoteAnchors.module.ts';
 import { footnoteNumberingModule } from '../footnoteNumbering/footnoteNumbering.module.ts';
+import { gostAddModule } from '../gosts/gost.add.module.ts';
+import { gostInsertModule } from '../gosts/gost.insert.module.ts';
 import { gostsInjectModule } from '../gosts/gosts.injector.module.ts';
 import { gostsModule } from '../gosts/gosts.module.ts';
 import { helpMapModule } from '../helpMap/helpmap.module.ts';
+import { helptagDeleteModule } from '../helptag/helptag.delete.module.ts';
+import { helptagUpdateModule } from '../helptag/helptag.update.module.ts';
 import { helptagsModule } from '../helptags/helptags.module.ts';
+import { installScriptsModule } from '../installer/install.scripts.module.ts';
 import { jsonToMdTableModule } from '../json-to-md/json-to-md.module.ts';
+import { linkAddAnchorModule } from '../link/link.addAnchor.module.ts';
+import { linkPasteModule } from '../link/link.paste.module.ts';
+import { linterAbbrsModule } from '../linter/linter.abbrs.module.ts';
+import { linterLinksModule } from '../linter/linter.links.module.ts';
+import { linterTermsModule } from '../linter/linter.terms.module.ts';
+import { linterYamlModule } from '../linter/linter.yaml.module.ts';
+import { mdcopierModule } from '../mdcopier/mdcopier.module.ts';
+import { miniTocLevelsModule } from '../miniTocLevels/miniTocLevels.module.ts';
+import { reindexDirectoriesModule } from '../reindexer/reindexer.directories.module.ts';
 import { reindexFiguresModule } from '../reindexer/reindexer.figures.module.ts';
 import { reindexFootnotesModule } from '../reindexer/reindexer.footnotes.module.ts';
+import { footnoteListModule } from '../reportFootnoteList/footnoteList.module.ts';
+import { periodicStatModule } from '../reportPeriodicStat/periodicStat.module.ts';
+import { periodicTableModule } from '../reportPeriodicTable/periodicTable.module.ts';
+import { periodicTableContextModule } from '../reportPeriodicTableContext/periodicTableContext.module.ts';
+import { periodicTableHelpTagModule } from '../reportPeriodicTableHelpTag/periodicTableHelpTag.module.ts';
 import { ganttFixScrollModule } from '../roadMap/ganttFixScroll.module.ts';
 import { roadMapModule } from '../roadMap/roadMap.module.ts';
+import { sectionAddModule } from '../section/section.add.module.ts';
+import { sectionConvertToSectionModule } from '../section/section.convert.toSection.module.ts';
+import { sectionDeleteModule } from '../section/section.delete.module.ts';
+import { sectionMoveModule } from '../section/section.move.module.ts';
+import { sectionRenameModule } from '../section/section.rename.module.ts';
+import { smartDeleteModule } from '../smart/smart.delete.module.ts';
+import { termAddModule } from '../terms/term.add.module.ts';
+import { termGenerateModule } from '../terms/term.generate.module.ts';
 import { termTitlesModule } from '../terms/terms.injector.module.ts';
 import { termsModule } from '../terms/terms.module.ts';
 import { tocCleanModeModule } from '../tocCleanMode/tocCleanMode.module.ts';
+import { yamlFormatModule } from '../yaml/yaml.format.module.ts';
 import { cleanBuildModule } from './cleanBuild.module.ts';
 import { cleanupServiceFilesModule } from './cleanupServiceFiles.module.ts';
 import { copyMdeditFixesModule } from './copyMdeditFixes.module.ts';
 import { diplodocBuildModule } from './diplodocBuild.module.ts';
 import { CommandRegistry } from './registry.ts';
-import { contentAppendModule } from '../content/content.append.module.ts';
-import { sectionAddModule } from '../section/section.add.module.ts';
-import { sectionRenameModule } from '../section/section.rename.module.ts';
-import { sectionMoveModule } from '../section/section.move.module.ts';
-import { sectionDeleteModule } from '../section/section.delete.module.ts';
-import { helptagUpdateModule } from '../helptag/helptag.update.module.ts';
-import { helptagDeleteModule } from '../helptag/helptag.delete.module.ts';
-import { contextUpdateModule } from '../context/context.update.module.ts';
-import { contextDeleteModule } from '../context/context.delete.module.ts';
-import { contextGenerateModule } from '../context/context.generate.module.ts';
-import { contextWipeModule } from '../context/context.wipe.module.ts';
-import { linterLinksModule } from '../linter/linter.links.module.ts';
-import { linterAbbrsModule } from '../linter/linter.abbrs.module.ts';
-import { linterTermsModule } from '../linter/linter.terms.module.ts';
-import { linkCopyModule } from '../clipboard/link.copy.module.ts';
-import { imagePasteModule } from '../clipboard/image.paste.module.ts';
-import { reindexDirectoriesModule } from '../reindexer/reindexer.directories.module.ts';
-import { linkPasteModule } from '../link/link.paste.module.ts';
-import { termAddModule } from '../terms/term.add.module.ts';
-import { termGenerateModule } from '../terms/term.generate.module.ts';
-import { gostAddModule } from '../gosts/gost.add.module.ts';
-import { gostInsertModule } from '../gosts/gost.insert.module.ts';
-import { contentMoveModule } from '../content/content.move.module.ts';
-import { contentDuplicateModule } from '../content/content.duplicate.module.ts';
-import { linkAddAnchorModule } from '../link/link.addAnchor.module.ts';
-import { footnoteAddModule } from '../footnote/footnote.add.module.ts';
-import { imagePasteListModule } from '../clipboard/image.paste.list.module.ts';
-
-import { fileDeleteModule } from '../file/file.delete.module.ts';
-import { smartDeleteModule } from '../smart/smart.delete.module.ts';
-import { yamlFormatModule } from '../yaml/yaml.format.module.ts';
-import { installScriptsModule } from '../installer/install.scripts.module.ts';
-import { miniTocLevelsModule } from '../miniTocLevels/miniTocLevels.module.ts';
-import { linterYamlModule } from '../linter/linter.yaml.module.ts';
-import { sectionConvertToSectionModule } from '../section/section.convert.toSection.module.ts'
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
   // Wave 2
   r.register(collectCatalogModule);
-  r.register(buildPageLegendModule);
   r.register(renderModulesModule);
   r.register(emitModulesTableModule);
   r.register(emitFeatureMapModule);
@@ -164,5 +159,7 @@ export function createRegistry(): CommandRegistry {
   r.register(miniTocLevelsModule);
 
   r.register(linterYamlModule);
+
+  r.register(mdcopierModule);
   return r;
 }

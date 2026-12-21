@@ -6,6 +6,16 @@ items:
     include:
       path: МодульFeatureMapКартамодулей/toc.yaml
       mode: link
+  - name: JSON → Markdown
+    href: МодульJSONMarkdown/index.md
+    include:
+      path: МодульJSONMarkdown/toc.yaml
+      mode: link
+  - name: MD Copier
+    href: Модульmdcopier/index.md
+    include:
+      path: Модульmdcopier/toc.yaml
+      mode: link
   - name: Аббревиатуры
     href: МодульАббревиатуры/index.md
     include:
@@ -21,10 +31,10 @@ items:
     include:
       path: МодульЛинтераббревиатур/toc.yaml
       mode: link
-  - name: Генератор. JSON → Markdown
-    href: МодульJSONMarkdown/index.md
+  - name: Генератор легенды
+    href: МодульBuildLegend/index.md
     include:
-      path: МодульJSONMarkdown/toc.yaml
+      path: МодульBuildLegend/toc.yaml
       mode: link
   - name: ГОСТы
     href: МодульГОСТы/index.md
@@ -141,11 +151,6 @@ items:
     include:
       path: МодульКартапомощи/toc.yaml
       mode: link
-  - name: Реестр. Генератор легенды
-    href: МодульГенераторлегенды/index.md
-    include:
-      path: МодульГенераторлегенды/toc.yaml
-      mode: link
   - name: Реестр. Рендерер модулей
     href: МодульРендерермодулей/index.md
     include:
@@ -221,42 +226,42 @@ items:
     include:
       path: МодульСтатистикапресетов/toc.yaml
       mode: link
-  - name: Структура. Переименование
+  - name: Структура. Переименование секции
     href: МодульПереименованиесекции/index.md
     include:
       path: МодульПереименованиесекции/toc.yaml
       mode: link
-  - name: Структура. Переиндексация
+  - name: Структура. Переиндексация папок
     href: МодульПереиндексацияпапок/index.md
     include:
       path: МодульПереиндексацияпапок/toc.yaml
       mode: link
-  - name: Структура. Переиндексация
+  - name: Структура. Переиндексация статей
     href: МодульПереиндексациястатей/index.md
     include:
       path: МодульПереиндексациястатей/toc.yaml
       mode: link
-  - name: Структура. Перемещение
+  - name: Структура. Перемещение секции
     href: МодульПеремещениесекции/index.md
     include:
       path: МодульПеремещениесекции/toc.yaml
       mode: link
-  - name: Структура. Создание
+  - name: Структура. Создание секции
     href: МодульСозданиесекции/index.md
     include:
       path: МодульСозданиесекции/toc.yaml
       mode: link
-  - name: Структура. Удаление
+  - name: Структура. Удаление файла
     href: МодульУдалениефайла/index.md
     include:
       path: МодульУдалениефайла/toc.yaml
       mode: link
-  - name: Структура. Удаление
+  - name: Структура. Удаление секции
     href: МодульУдалениесекции/index.md
     include:
       path: МодульУдалениесекции/toc.yaml
       mode: link
-  - name: Структура. Умное удаление
+  - name: Структура. Удаление ссылок
     href: МодульУмноеудаление/index.md
     include:
       path: МодульУмноеудаление/toc.yaml
@@ -290,9 +295,4 @@ items:
     href: МодульХлебныекрошки/index.md
     include:
       path: МодульХлебныекрошки/toc.yaml
-      mode: link
-  - name: MD Copier
-    href: Модульmdcopier/index.md
-    include:
-      path: Модульmdcopier/toc.yaml
       mode: link

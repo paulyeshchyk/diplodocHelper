@@ -27,13 +27,13 @@ stages:
     - module: collectCatalog
       enabled: true
 
-    # --- buildPageLegend
-    - module: buildPageLegend
-      enabled: true
-      options:
-        rewrite: true
-        withInclude: true
-        ignore: 'sectionType,context,pureTitle,ID_Group,ID_Type,vars'
+    # # --- buildPageLegend
+    # - module: buildPageLegend
+    #   enabled: true
+    #   options:
+    #     rewrite: true
+    #     withInclude: true
+    #     ignore: 'sectionType,context,pureTitle,ID_Group,ID_Type,vars'
 
     # --- renderModules
     - module: renderModules

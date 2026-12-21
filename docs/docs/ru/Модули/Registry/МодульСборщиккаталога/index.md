@@ -332,5 +332,3 @@ output:
   `Error` вместо `process.exit`; снят хардкод `DOCS_DIR`; добавлены
   `options.docsDir` / `registryDir` / `generatedDir`).
 ```
-
-{% include [legend](./page-legend.md) %}
