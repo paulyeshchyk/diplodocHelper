@@ -40,6 +40,17 @@ async function ux_md_format_selection() {
       const endOff = doc.offsetAt(selection.end);
       const states = Md_Analyze_Format.detectAll(text, startOff, endOff);
 
+      const span = states.italic.span;
+      if (span) {
+        console.log('Italic span', {
+          relation: states.italic.relation,
+          open: text.slice(Math.max(0, span.openStart - 40), span.openEnd + 40),
+          close: text.slice(Math.max(0, span.closeStart - 40), span.closeEnd + 40),
+          openStart: span.openStart,
+          closeStart: span.closeStart,
+        });
+      }
+
       return {
         bold: formatMdItemState(states.bold),
         italic: formatMdItemState(states.italic),

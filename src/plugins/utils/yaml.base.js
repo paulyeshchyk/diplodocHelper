@@ -1,3 +1,5 @@
+// src/plugins/utils/yaml.base.js
+
 // @ts-nocheck
 const fs = require('fs');
 const path = require('path');
@@ -186,12 +188,177 @@ function IndexYamlEntryPatch(folderPath, newPureTitle, newSectionType, userIndex
     fs.writeFileSync(yamlPath, updatedContent, 'utf8');
     console.log(`✓ index.yaml обновлён: ${composedTitle}`);
 }
+
+// ────────────────────────────────────────────────────────────────
+// Универсальные хелперы для правки toc.yaml
+// ────────────────────────────────────────────────────────────────
+
+/**
+ * Прочитать toc.yaml как JS-объект. Возвращает null, если файла нет
+ * или он не парсится.
+ * @param {string} tocPath
+ * @returns {object | null}
+ */
+function TocYamlParse(tocPath) {
+    if (!fs.existsSync(tocPath)) return null;
+    const content = fs.readFileSync(tocPath, 'utf8');
+    try {
+        return /** @type {object} */ (yaml.load(content)) || {};
+    } catch (err) {
+        console.error(`error loading ${tocPath}`, err);
+        return null;
+    }
+}
+
+/**
+ * Записать объект в toc.yaml с сохранением порядка ключей и стиля.
+ * @param {string} tocPath
+ * @param {object} data
+ */
+function TocYamlWrite(tocPath, data) {
+    const content = yaml.dump(data, {
+        lineWidth: -1,
+        noRefs: true,
+        sortKeys: false,
+        quotingType: '"',
+    });
+    fs.writeFileSync(tocPath, content, 'utf8');
+}
+
+/**
+ * Создать toc.yaml, если его нет.
+ * Структура: { title, href: index.yaml } — как в «дочернем» toc.yaml.
+ * @param {string} folderPath
+ * @param {string} title
+ * @returns {boolean} true — файл был создан
+ */
+function TocYamlEnsureExists(folderPath, title) {
+    const filePath = path.join(folderPath, FrontMatterFiles.TOC_YAML);
+    if (fs.existsSync(filePath)) return false;
+
+    const obj = {
+        [FrontMatterToc.TITLE]: title,
+        [FrontMatterToc.HREF]: FrontMatterFiles.INDEX_YAML,
+    };
+    TocYamlWrite(filePath, obj);
+    return true;
+}
+
+/**
+ * Добавить элемент в items с дедупликацией по href.
+ * @param {string} tocPath
+ * @param {object} item
+ * @returns {{ added: boolean, reason?: string }}
+ */
+function TocYamlAddItem(tocPath, item) {
+    const data = TocYamlParse(tocPath);
+    if (!data) return { added: false, reason: 'not-found' };
+
+    if (!Array.isArray(data.items)) data.items = [];
+
+    const norm = (h) => String(h || '').replace(/^\.?\//, '');
+    const target = norm(item.href);
+    const exists = data.items.some(
+        (it) => it && typeof it === 'object' && norm(it.href) === target,
+    );
+    if (exists) return { added: false, reason: 'already-exists' };
+
+    data.items.push(item);
+    TocYamlWrite(tocPath, data);
+    return { added: true };
+}
+
+/**
+ * Элемент toc для папки (соответствует формату проекта).
+ * @param {string} name
+ * @param {string} folderName
+ */
+function TocYamlMakeFolderItem(name, folderName) {
+    return {
+        [FrontMatterToc.ITEMS_NAME]: name,
+        [FrontMatterToc.ITEMS_HREF]: `${folderName}/${FrontMatterFiles.INDEX_MD}`,
+        [FrontMatterToc.ITEMS_INCLUDE]: {
+            [FrontMatterToc.ITEMS_INCLUDE_PATH]: `${folderName}/${FrontMatterFiles.TOC_YAML}`,
+            [FrontMatterToc.ITEMS_INCLUDE_MODE]: 'link',
+        },
+    };
+}
+
+/**
+ * Элемент toc для файла.
+ * @param {string} name
+ * @param {string} fileName
+ */
+function TocYamlMakeFileItem(name, fileName) {
+    return {
+        [FrontMatterToc.ITEMS_NAME]: name,
+        [FrontMatterToc.ITEMS_HREF]: fileName,
+    };
+}
+
+
+/**
+ * Создать index.yaml в папке (если его нет).
+ * Формат: { title: <folderName>, href: index.html }
+ * @param {string} folderPath
+ * @param {string} folderName
+ * @returns {boolean} true — файл был создан
+ */
+function FolderIndexYamlCreate(folderPath, folderName) {
+    const filePath = path.join(folderPath, FrontMatterFiles.INDEX_YAML);
+    if (fs.existsSync(filePath)) return false;
+
+    const obj = {
+        [FrontMatterToc.TITLE]: folderName,
+        [FrontMatterToc.HREF]: 'index.html',
+    };
+    fs.writeFileSync(
+        filePath,
+        yaml.dump(obj, {
+            lineWidth: -1,
+            noRefs: true,
+            sortKeys: false,
+            quotingType: '"',
+        }),
+        'utf8',
+    );
+    return true;
+}
+
+/**
+ * Создать index.md в папке (если его нет).
+ * Frontmatter: title: <folderName>, sectionType: Page
+ * @param {string} folderPath
+ * @param {string} folderName
+ * @returns {boolean} true — файл был создан
+ */
+function FolderIndexMdCreate(folderPath, folderName) {
+    const filePath = path.join(folderPath, FrontMatterFiles.INDEX_MD);
+    if (fs.existsSync(filePath)) return false;
+
+    const fm = yaml.dump(
+        { title: folderName, sectionType: 'Page' },
+        { lineWidth: -1, noRefs: true, sortKeys: false, quotingType: '"' },
+    );
+    fs.writeFileSync(filePath, `---\n${fm}---\n`, 'utf8');
+    return true;
+}
+
+
 module.exports = {
     TocYamlEntryPatchItems,
     TocYamlFileCreate,
     IndexYamlFileCreate,
     IndexYamlEntryPatch,
     IndexMdFileCreate,
+    TocYamlParse,
+    TocYamlWrite,
+    TocYamlEnsureExists,
+    TocYamlAddItem,
+    TocYamlMakeFolderItem,
+    TocYamlMakeFileItem,
+    FolderIndexYamlCreate,
+    FolderIndexMdCreate,
 };
 
 /**

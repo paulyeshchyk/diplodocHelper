@@ -666,6 +666,7 @@
     init: function () {
       if (!Dom.init()) return false;
 
+      Layout.restructureStrips();
       // Инициализация состояния из DOM
       State.STRIPS = (Dom.root.dataset.dims || '')
         .split(',')

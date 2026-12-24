@@ -1,3 +1,5 @@
+// src/plugins/clipboard/image.paste.module.ts
+
 import type { ModuleDef } from '../cli/types.ts';
 
 type RunImpl = (opts: Record<string, unknown>) => Promise<unknown>;

@@ -203,11 +203,11 @@
 /* Элемент полосы: «кнопка-чип + стрелка-ссылка» */
 [data-feature-map] .fm-strip-item {
   display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex: 0 0 auto;             /* НЕ сжимается в линии: не влез — переносится на новую строку целиком */
+  align-items: stretch;        /* ключевое: обе части одной высоты */
+  gap: 0;                      /* убираем зазор между чипом и стрелкой */
+  flex: 0 0 auto;
   min-width: 0;
-  max-width: 100%;            /* сжимается (с обрезкой текста) только если один в строке и шире неё */
+  max-width: 100%;
 }
 
 /* Ссылка-стрелка: не сжимается */
@@ -241,18 +241,70 @@
 
 /* Чип в полосе: ОДНА строка, текст сжимается, счётчик — нет */
 [data-feature-map] .fm-strip-item .fm-strip-chip {
-  display: flex;
+  position: relative;
+  z-index: 1;
+  margin-right: 0;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+/* Ссылка: правая секция того же «составного» контрола */
+[data-feature-map] .fm-strip-item .fm-strip-link {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  white-space: nowrap !important;   /* никаких переносов: высота кнопки не растёт */
-  overflow-wrap: normal !important;
-  overflow: hidden;
-  padding: calc(4px * var(--fm-chip-zoom, 1)) calc(10px * var(--fm-chip-zoom, 1));
+  align-self: stretch;         /* страховка, если родитель не stretch */
+  height: auto;
   box-sizing: border-box;
+  margin: 0 0 0 -1px;          /* встык, перекрываем 1px бордюр чипа */
+  padding: 0 calc(7px * var(--fm-chip-zoom, 1));
+  border: 1px solid var(--sys-border);
+  border-radius: 0 4px 4px 0;  /* скругляем только правые углы */
+  background: var(--sys-bg-chip);
+  color: var(--brand-color) !important;
+  text-decoration: none !important;
+  font-size: 0.75em;
+  line-height: 1;
+  opacity: 0.75;
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
+  transition: opacity .15s, background .15s, color .15s, border-color .15s;
+}
+
+[data-feature-map] .fm-strip-item .fm-strip-link:hover {
+  opacity: 1;
+  border-color: var(--brand-color);
+  background: var(--sys-bg-chip);
+  color: var(--brand-color) !important;
+}
+
+/* --- Синхронизация состояний чипа → ссылка (через :has) --- */
+
+[data-feature-map] .fm-strip-item:has(.fm-strip-chip:hover) .fm-strip-link,
+[data-feature-map] .fm-strip-item:has(.fm-strip-chip.is-peer) .fm-strip-link {
+  border-color: var(--brand-color);
+  color: var(--brand-color) !important;
+}
+
+
+[data-feature-map] .fm-strip-item:has(.fm-strip-chip.is-active) .fm-strip-link {
+  background: var(--brand-color);
+  border-color: var(--brand-color);
+  color: var(--brand-on-dark) !important;
+  opacity: 1;
+}
+
+[data-feature-map] .fm-strip-item:has(.fm-strip-chip.is-active) .fm-strip-link:hover {
+  background: var(--brand-deep);
+  color: var(--brand-on-dark) !important;
+}
+
+[data-feature-map] .fm-strip-item:has(.fm-strip-chip.is-exclude) .fm-strip-link {
+  background: transparent;
+  border-color: var(--brand-color);
+  border-style: dashed;
+  color: var(--brand-color) !important;
 }
 
 /* Обёртка текста: flex-контейнер для «головы» и «хвоста» */

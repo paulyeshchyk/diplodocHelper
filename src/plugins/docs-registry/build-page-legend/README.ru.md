@@ -6,23 +6,21 @@ context: page-legend, frontmatter, catalog, pre-processing, yaml
 capability: reestr
 family: fam-docs-registry
 layer: pre-processing
-ID: 51
+ID: 55
 ID_Group: 8
 ID_Type: 2
 Идентификатор: 'buildPageLegend'
-designation: 'Генерирует page-legend.md в каждом модуле со ссылками на измерения и вставляет include в index.md'
+designation: 'Генерирует `page-legend.md` в каждом модуле со ссылками на измерения и вставляет `include` в `index.md`'
 folder: 'plugins/docs-registry/build-page-legend/index.js'
 entrypoint: 'runBuildPageLegend(argv)'
 role: 'Генератор'
 version: '1.0.0'
 input:
 output:
+actor: ci
 ---
 
-# README: build-page-legend
-
-> Разработческая документация. Стиль — как у описаний модулей проекта.
-> Если промоутится в реестр — frontmatter в конце файла.
+{% include [legend](./page-legend.md) %}
 
 ## Назначение
 

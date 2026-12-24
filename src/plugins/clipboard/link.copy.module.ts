@@ -1,3 +1,5 @@
+// src/plugins/clipboard/link.copy.module.ts
+
 import type { ModuleDef } from '../cli/types.ts';
 
 type Fn = (opts: Record<string, unknown>) => Promise<void>;

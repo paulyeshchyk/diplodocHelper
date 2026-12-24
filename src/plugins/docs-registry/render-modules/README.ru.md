@@ -6,7 +6,7 @@ context: modules, catalog, pre-processing, markdown-table
 capability: reestr
 family: fam-docs-registry
 layer: pre-processing
-ID: 52
+ID: 56
 ID_Group: 8
 ID_Type: 2
 Идентификатор: 'renderModules'
@@ -17,12 +17,10 @@ role: 'Генератор'
 version: '1.0.0'
 input:
 output:
+actor: ci
 ---
 
-# README: render-modules
-
-> Разработческая документация. Стиль — как у описаний модулей проекта.
-> Если промоутится в реестр — frontmatter в конце файла.
+{% include [legend](./page-legend.md) %}
 
 ## Назначение
 
@@ -106,4 +104,3 @@ CLI-команда `diplodoc-helper-cli.js renderModules …`.
 - **С `build-page-legend`** — параллельные потребители `catalog.json`, но пишут в разные места: `render-modules` — в измерениях, `build-page-legend` — в модулях.
 - **С `index.md` измерения** — `--with-include` подключает `modules.md`.
 - **С `columns` в реестре** — матрица колонок задаётся для каждого измерения (`family → designation`, `layer → role`, `capability → designation`). Меняется без правки кода.
-

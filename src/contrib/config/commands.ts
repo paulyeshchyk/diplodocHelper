@@ -15,6 +15,11 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
     },
     // --- section / file ---
     {
+        id: 'diplodoc-helper.content.append',
+        titleKey: 'command.content.append',
+        handler: lazy(() => require('../../commands/diplodoc-helper.content.append.js').ux_append_content),
+    },
+    {
         id: 'diplodoc-helper.section.create',
         titleKey: 'command.md.section.create',
         handler: lazy(() => require('../../commands/diplodoc-helper.section.Create.js').ux_section_create),
@@ -33,6 +38,11 @@ export const COMMANDS: ReadonlyArray<CommandSpec> = [
         id: 'diplodoc-helper.moveSection',
         titleKey: 'command.md.section.move',
         handler: lazy(() => require('../../commands/diplodoc-helper.section.Move.js').ux_section_move),
+    },
+    {
+        id: 'diplodoc-helper.section.convert.toSection',
+        titleKey: 'command.section.convert.toSection',
+        handler: lazy(() => require('../../commands/diplodoc-section.convert.toSection.js').ux_section_convert_toSection),
     },
     {
         id: 'diplodoc-helper.dragNDropSection',

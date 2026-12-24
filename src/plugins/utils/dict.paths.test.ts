@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from '@jest/globals';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { DictConfig } from './dict.config.js';
 import {
   _resetCache,
   getLanguages,
@@ -23,12 +24,14 @@ afterEach(() => {
   _resetCache();
 });
 
-const cfg = {
+
+const cfg: DictConfig = {
   name: 'test',
   fileName: 'test.yaml',
   pathsYaml: 'test.paths.yaml',
   fallback: { ru: 'fallback-ru', en: 'fallback-en' },
   fields: [],
+  allowedFootnoteFields: []
 };
 
 describe('dict.paths', () => {
