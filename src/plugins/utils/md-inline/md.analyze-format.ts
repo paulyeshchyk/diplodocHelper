@@ -178,47 +178,68 @@ export class Md_Analyze_Format {
   private static _findMarkdownSpans(text: string, key: FormatKey): FormatWrapperSpan[] {
     const markers = MD_SEARCH_MARKERS[key];
     const result: FormatWrapperSpan[] = [];
+    const isWord = (ch: string | undefined) => !!ch && /[\p{L}\p{N}]/u.test(ch);
+    const isSpace = (ch: string | undefined) => !ch || /\s/.test(ch);
 
     for (const marker of markers) {
       const mLen = marker.length;
-      const stack: number[] = [];
+      let openStart: number | null = null;
       let i = 0;
 
-      while (i <= text.length - mLen) {
-        // Пропускаем экранированные символы \* или \_
+      while (i < text.length) {
+        // Не переносим незакрытую обёртку на следующую строку.
+        if (text[i] === '\n' || text[i] === '\r') {
+          openStart = null;
+          i++;
+          continue;
+        }
+
         if (text[i] === '\\') {
           i += 2;
           continue;
         }
 
-        if (text.slice(i, i + mLen) === marker) {
-          // Если ищем одинарный `*` или `_`, игнорируем двойной `**` или `__`
-          if (mLen === 1 && (text[i + 1] === marker || (i > 0 && text[i - 1] === marker))) {
-            i += 2;
-            continue;
-          }
+        if (!text.startsWith(marker, i)) {
+          i++;
+          continue;
+        }
 
-          if (stack.length > 0) {
-            const openStart = stack.pop()!;
-            result.push({
-              style: FormatSyntaxStyle.Markdown,
-              key,
-              openStart,
-              openEnd: openStart + mLen,
-              closeStart: i,
-              closeEnd: i + mLen,
-            });
-          } else {
-            stack.push(i);
-          }
+        const before = text[i - 1];
+        const after = text[i + mLen];
+
+        // Не принимаем часть ** или __ за одиночный маркер.
+        if (mLen === 1 && (before === marker || after === marker)) {
+          i++;
+          continue;
+        }
+
+        // Подчёркивание внутри слова — не маркер курсива.
+        if (marker[0] === '_' && isWord(before) && isWord(after)) {
           i += mLen;
           continue;
         }
-        i++;
+
+        const canOpen = !isSpace(after);
+        const canClose = !isSpace(before);
+
+        if (openStart !== null && canClose) {
+          result.push({
+            style: FormatSyntaxStyle.Markdown,
+            key,
+            openStart,
+            openEnd: openStart + mLen,
+            closeStart: i,
+            closeEnd: i + mLen,
+          });
+          openStart = null;
+        } else if (openStart === null && canOpen) {
+          openStart = i;
+        }
+
+        i += mLen;
       }
     }
 
-    // Сортируем от самых внутренних к внешним (по возрастанию длины span)
     return result.sort((a, b) => (a.closeEnd - a.openStart) - (b.closeEnd - b.openStart));
   }
 }
